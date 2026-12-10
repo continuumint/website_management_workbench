@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import "@/styles/globals.css";
+
+export const metadata: Metadata = {
+  title: "Website Management Workbench",
+  description: "Operator console for the website platform (scaffold, W-00).",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body className="min-h-screen">
+        <header className="border-b border-border bg-surface-raised px-page py-control">
+          <nav aria-label="Sections" className="flex gap-control text-body">
+            <Link href="/sign-in" className="text-accent underline decoration-dotted">
+              Sign in
+            </Link>
+            <Link href="/states" className="text-accent underline decoration-dotted">
+              Availability states
+            </Link>
+          </nav>
+        </header>
+        <main className="p-page">{children}</main>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+/*
+ * Semantic design tokens (plan §10). Components consume the generated
+ * utilities (bg-surface, text-fg, border-warn, text-meta, p-page, ...) and
+ * never raw hex values.
+ */
+@theme {
+  --color-surface: #f2f4f7;
+  --color-surface-raised: #ffffff;
+  --color-border: #d0d5dd;
+  --color-fg: #16202a;
+  --color-fg-muted: #5b6672;
+  --color-accent: #1d5bd6;
+  --color-accent-soft: #e4edfc;
+  --color-warn: #8a6100;
+  --color-danger: #b3261e;
+  --color-success: #1a7f43;
+
+  --text-display: 1.5rem;
+  --text-body: 0.9375rem;
+  --text-meta: 0.75rem;
+
+  --spacing-page: 2rem;
+  --spacing-card: 1.25rem;
+  --spacing-control: 0.5rem;
+
+  --radius-card: 0.5rem;
+}
+
+body {
+  background-color: var(--color-surface);
+  color: var(--color-fg);
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+}

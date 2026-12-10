@@ -1,0 +1,8 @@
+node_modules/
+.next/
+cache/
+tsconfig.tsbuildinfo
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
