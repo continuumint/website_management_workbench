@@ -31,6 +31,12 @@ export default function OverviewPage() {
         <Link href="/connections" className="text-accent underline decoration-dotted">
           Connections
         </Link>
+        <Link href="/locales" className="text-accent underline decoration-dotted">
+          Locales
+        </Link>
+        <Link href="/measurement" className="text-accent underline decoration-dotted">
+          Measurement
+        </Link>
       </nav>
     </>
   );

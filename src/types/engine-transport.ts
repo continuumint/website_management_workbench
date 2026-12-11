@@ -1,8 +1,8 @@
 /**
  * L1 — the engine read transport seam. PENDING.
  *
- * The engine REST/GraphQL read surface is pinned (snapshot v0.4, engine
- * commit df26a580, mirrored in src/gql/engine-schema.graphql), but no
+ * The engine REST/GraphQL read surface is pinned (snapshot v0.5, engine
+ * commit 1ba0d75, mirrored in src/gql/engine-schema.graphql), but no
  * dispatch transport is wired in this phase: the seam exists as a port and
  * dispatch design lands:
  *
@@ -51,6 +51,14 @@ import type {
   ReleaseItemsByManifestQueryVars,
   DeployRunsByManifestQueryResult,
   DeployRunsByManifestQueryVars,
+  TranslationPolicyVersionQueryResult,
+  TranslationPolicyVersionQueryVars,
+  ArtifactsQueryResult,
+  ArtifactsQueryVars,
+  AnalyticsConnectionsQueryResult,
+  AnalyticsConnectionsQueryVars,
+  MetricsSnapshotsQueryResult,
+  MetricsSnapshotsQueryVars,
 } from "@/gql/documents";
 
 export const ENGINE_TRANSPORT_PENDING_REASON =
@@ -114,4 +122,14 @@ export interface EngineReadTransport {
   readDeployRunsByManifest(
     vars: DeployRunsByManifestQueryVars,
   ): Promise<TransportResult<DeployRunsByManifestQueryResult>>;
+  readTranslationPolicyForSite(
+    vars: TranslationPolicyVersionQueryVars,
+  ): Promise<TransportResult<TranslationPolicyVersionQueryResult>>;
+  readArtifactList(vars: ArtifactsQueryVars): Promise<TransportResult<ArtifactsQueryResult>>;
+  readAnalyticsConnectionList(
+    vars: AnalyticsConnectionsQueryVars,
+  ): Promise<TransportResult<AnalyticsConnectionsQueryResult>>;
+  readMetricsSnapshotList(
+    vars: MetricsSnapshotsQueryVars,
+  ): Promise<TransportResult<MetricsSnapshotsQueryResult>>;
 }

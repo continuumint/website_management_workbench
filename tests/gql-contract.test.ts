@@ -34,7 +34,7 @@ describe("engine document contract", () => {
   it("mirrors the frozen snapshot byte for byte after the pin header", () => {
     const snapshotBody = snapshot.split("\n").slice(8).join("\n");
     expect(createHash("sha256").update(snapshotBody).digest("hex")).toBe(
-      "ea9bd0baabc4b7bd70e1eee4838e48fbc6a346fe29e928d53c81185f11513951",
+      "348e3ce4c7dbb3401361ff9fc794828e7a6a6a086b1105c4e8e948bd9038e577",
     );
   });
 });

@@ -36,7 +36,15 @@ import type {
   SiteReadiness,
   SiteListQueryResult,
   SiteQueryResult,
-} from "@/gql/documents";
+  TranslationPolicyVersion,
+  TranslationPolicyVersionQueryResult,
+  Artifact,
+  ArtifactsQueryResult,
+  AnalyticsConnection,
+  AnalyticsConnectionsQueryResult,
+  MetricsSnapshot,
+  MetricsSnapshotsQueryResult,
+} from "@/gql/documents";
 import type {
   EnginePayloadError,
   EngineReadTransport,
@@ -68,6 +76,14 @@ export type FictionalEngineData = {
   releaseItemsError?: EnginePayloadError | null;
   deployRuns?: DeployRun[];
   deployRunsError?: EnginePayloadError | null;
+  translationPolicy?: TranslationPolicyVersion | null;
+  translationPolicyError?: EnginePayloadError | null;
+  artifacts?: Artifact[];
+  artifactsError?: EnginePayloadError | null;
+  analyticsConnections?: AnalyticsConnection[];
+  analyticsConnectionsError?: EnginePayloadError | null;
+  metricsSnapshots?: MetricsSnapshot[];
+  metricsSnapshotsError?: EnginePayloadError | null;
 };
 
 function result<R>(
@@ -91,6 +107,18 @@ export class ThrowingEngineTransport implements EngineReadTransport {
   async ping(): Promise<never> {
     throw new Error("Fictional transport offline: no network path exists in tests.");
   }
+  async readTranslationPolicyForSite(): Promise<never> {
+    throw new Error("Fictional transport offline: no network path exists in tests.");
+  }
+  async readArtifactList(): Promise<never> {
+    throw new Error("Fictional transport offline: no network path exists in tests.");
+  }
+  async readAnalyticsConnectionList(): Promise<never> {
+    throw new Error("Fictional transport offline: no network path exists in tests.");
+  }
+  async readMetricsSnapshotList(): Promise<never> {
+    throw new Error("Fictional transport offline: no network path exists in tests.");
+  }
   async readSiteReadiness(): Promise<never> {
     throw new Error("Fictional transport offline: no network path exists in tests.");
   }
@@ -286,6 +314,46 @@ export class FixtureEngineTransport implements EngineReadTransport {
       this.data.deployRunsError,
     );
   }
+  async readTranslationPolicyForSite(): Promise<TransportResult<TranslationPolicyVersionQueryResult>> {
+    return result(
+      this.data.translationPolicy === undefined
+        ? null
+        : { translationPolicyForSite: this.data.translationPolicy },
+      this.data.translationPolicyError,
+    );
+  }
+  async readArtifactList(): Promise<TransportResult<ArtifactsQueryResult>> {
+    const rows = this.data.artifacts;
+    return result(
+      rows === undefined
+        ? null
+        : { artifactList: { ...frameMembers(rows.length), artifactList: rows } },
+      this.data.artifactsError,
+    );
+  }
+  async readAnalyticsConnectionList(): Promise<TransportResult<AnalyticsConnectionsQueryResult>> {
+    const rows = this.data.analyticsConnections;
+    return result(
+      rows === undefined
+        ? null
+        : {
+            analyticsConnectionList: {
+              ...frameMembers(rows.length),
+              analyticsConnectionList: rows,
+            },
+          },
+      this.data.analyticsConnectionsError,
+    );
+  }
+  async readMetricsSnapshotList(): Promise<TransportResult<MetricsSnapshotsQueryResult>> {
+    const rows = this.data.metricsSnapshots;
+    return result(
+      rows === undefined
+        ? null
+        : { metricsSnapshotList: { ...frameMembers(rows.length), metricsSnapshotList: rows } },
+      this.data.metricsSnapshotsError,
+    );
+  }
 }
 
 // ---- Fictional records (all values fictional; no PII) ---------------------
@@ -653,3 +721,134 @@ export const FICTIONAL_DEPLOY_RUNS: DeployRun[] = [
     updatedAt: "2026-12-09T11:12:00Z",
   },
 ];
+
+export const FICTIONAL_TRANSLATION_POLICY: TranslationPolicyVersion = {
+  partitionKey: "partition-fictional",
+  policyUuid: "policy-fictional-0001",
+  siteUuid: "site-fictional-0001",
+  version: 3,
+  requiredLocales: ["de-DE", "fr-FR"],
+  optionalLocales: ["es-ES"],
+  staleAfterHours: 72,
+  status: "active",
+  supersededByUuid: null,
+  requiredLocaleCount: 2,
+  optionalLocaleCount: 1,
+  hasRequiredLocales: true,
+  revision: 1,
+  createdBy: "engine-fixture",
+  createdAt: "2026-12-08T09:00:00Z",
+  updatedBy: "engine-fixture",
+  updatedAt: "2026-12-08T09:00:00Z",
+};
+
+export const FICTIONAL_ARTIFACTS: Artifact[] = [
+  {
+    partitionKey: "partition-fictional",
+    artifactUuid: "artifact-fictional-0001",
+    siteUuid: "site-fictional-0001",
+    kind: "translated_html",
+    locale: "de-DE",
+    generatedFromPolicyUuid: "policy-fictional-0001",
+    generatedFromContentVersionUuids: ["version-fictional-0001"],
+    contentHash: "sha256-fictional-artifact-0001",
+    content: null,
+    revision: 1,
+    createdBy: "engine-fixture",
+    createdAt: "2026-12-08T10:00:00Z",
+    updatedBy: "engine-fixture",
+    updatedAt: "2026-12-08T10:00:00Z",
+  },
+  {
+    partitionKey: "partition-fictional",
+    artifactUuid: "artifact-fictional-0002",
+    siteUuid: "site-fictional-0001",
+    kind: "geo_summary",
+    locale: "fr-FR",
+    generatedFromPolicyUuid: "policy-fictional-0001",
+    generatedFromContentVersionUuids: ["version-fictional-0002", "version-fictional-0003"],
+    contentHash: "sha256-fictional-artifact-0002",
+    content: null,
+    revision: 1,
+    createdBy: "engine-fixture",
+    createdAt: "2026-12-08T10:05:00Z",
+    updatedBy: "engine-fixture",
+    updatedAt: "2026-12-08T10:05:00Z",
+  },
+];
+
+export const FICTIONAL_ANALYTICS_CONNECTIONS: AnalyticsConnection[] = [
+  {
+    partitionKey: "partition-fictional",
+    connectionUuid: "connection-fictional-0001",
+    siteUuid: "site-fictional-0001",
+    source: "ga4-fixture-source",
+    propertyRef: "properties/fictional-property-0001",
+    credentialRef: "credential-ref-fixture-0001",
+    mappingNotes: '{"notes":"fictional fixture mapping notes"}',
+    duplicateWindowHours: 48,
+    status: "connected",
+    revision: 1,
+    createdBy: "engine-fixture",
+    createdAt: "2026-12-08T11:00:00Z",
+    updatedBy: "engine-fixture",
+    updatedAt: "2026-12-08T11:00:00Z",
+  },
+  {
+    partitionKey: "partition-fictional",
+    connectionUuid: "connection-fictional-0002",
+    siteUuid: "site-fictional-0001",
+    source: "gsc-fixture-source",
+    propertyRef: "properties/fictional-property-0002",
+    credentialRef: null,
+    mappingNotes: null,
+    duplicateWindowHours: 24,
+    status: "connected",
+    revision: 1,
+    createdBy: "engine-fixture",
+    createdAt: "2026-12-08T11:05:00Z",
+    updatedBy: "engine-fixture",
+    updatedAt: "2026-12-08T11:05:00Z",
+  },
+];
+
+export const FICTIONAL_METRICS_SNAPSHOTS: MetricsSnapshot[] = [
+  {
+    partitionKey: "partition-fictional",
+    snapshotUuid: "snapshot-fictional-0001",
+    siteUuid: "site-fictional-0001",
+    analyticsConnectionUuid: "connection-fictional-0001",
+    source: "ga4-fixture-source",
+    windowStart: "2026-12-08T00:00:00Z",
+    windowEnd: "2026-12-09T00:00:00Z",
+    timezone: "Europe/Berlin",
+    data: '{"pageviews":"fictional-fixture-12000"}',
+    complete: false,
+    missingSources: ["bing-fixture-source"],
+    snapshotHash: "sha256-fictional-snapshot-0001",
+    revision: 1,
+    createdBy: "engine-fixture",
+    createdAt: "2026-12-09T00:30:00Z",
+    updatedBy: "engine-fixture",
+    updatedAt: "2026-12-09T00:30:00Z",
+  },
+  {
+    partitionKey: "partition-fictional",
+    snapshotUuid: "snapshot-fictional-0002",
+    siteUuid: "site-fictional-0001",
+    analyticsConnectionUuid: "connection-fictional-0002",
+    source: "gsc-fixture-source",
+    windowStart: "2026-12-08T00:00:00Z",
+    windowEnd: "2026-12-09T00:00:00Z",
+    timezone: "Europe/Berlin",
+    data: '{"impressions":"fictional-fixture-9000"}',
+    complete: true,
+    missingSources: [],
+    snapshotHash: "sha256-fictional-snapshot-0002",
+    revision: 1,
+    createdBy: "engine-fixture",
+    createdAt: "2026-12-09T00:35:00Z",
+    updatedBy: "engine-fixture",
+    updatedAt: "2026-12-09T00:35:00Z",
+  },
+];

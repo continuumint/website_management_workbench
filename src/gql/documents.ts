@@ -2,9 +2,9 @@
  * L1 — home of engine GraphQL read documents.
  *
  * (src/gql/engine-schema.graphql, engine commit
- * df26a580c41529d8894f0e60903d442b86e27421, contract v0.4: adds release
- * integrity — release manifests, release items, fenced deploy runs and
- * provider deployments; purely additive to v0.3).
+ * 1ba0d75be774a876e5b389c3c4c1284e084d2654, contract v0.5: adds
+ * locales/measurement — translation policy versions, generated artifacts,
+ * analytics connections and metrics snapshots; purely additive to v0.4).
  * Every document below is derived from a Query field of that snapshot and
  * is checked against the mirror by tests/gql-contract.test.ts. Phase 0/1
  * ships query documents only, and none of them is dispatched: the fetch
@@ -350,6 +350,101 @@ export interface DeployRunList {
   deployRunList: DeployRun[] | null;
 }
 
+
+export interface TranslationPolicyVersion {
+  partitionKey: string | null;
+  policyUuid: string | null;
+  siteUuid: string | null;
+  version: number | null;
+  requiredLocales: string[] | null;
+  optionalLocales: string[] | null;
+  staleAfterHours: number | null;
+  status: string | null;
+  supersededByUuid: string | null;
+  requiredLocaleCount: number | null;
+  optionalLocaleCount: number | null;
+  hasRequiredLocales: boolean | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface Artifact {
+  partitionKey: string | null;
+  artifactUuid: string | null;
+  siteUuid: string | null;
+  kind: string | null;
+  locale: string | null;
+  generatedFromPolicyUuid: string | null;
+  generatedFromContentVersionUuids: string[] | null;
+  contentHash: string | null;
+  content: string | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface ArtifactList {
+  pageSize: number | null;
+  pageNumber: number | null;
+  total: number | null;
+  artifactList: Artifact[] | null;
+}
+
+export interface AnalyticsConnection {
+  partitionKey: string | null;
+  connectionUuid: string | null;
+  siteUuid: string | null;
+  source: string | null;
+  propertyRef: string | null;
+  credentialRef: string | null;
+  mappingNotes: EngineJson | null;
+  duplicateWindowHours: number | null;
+  status: string | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface AnalyticsConnectionList {
+  pageSize: number | null;
+  pageNumber: number | null;
+  total: number | null;
+  analyticsConnectionList: AnalyticsConnection[] | null;
+}
+
+export interface MetricsSnapshot {
+  partitionKey: string | null;
+  snapshotUuid: string | null;
+  siteUuid: string | null;
+  analyticsConnectionUuid: string | null;
+  source: string | null;
+  windowStart: EngineDateTime | null;
+  windowEnd: EngineDateTime | null;
+  timezone: string | null;
+  data: EngineJson | null;
+  complete: boolean | null;
+  missingSources: string[] | null;
+  snapshotHash: string | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface MetricsSnapshotList {
+  pageSize: number | null;
+  pageNumber: number | null;
+  total: number | null;
+  metricsSnapshotList: MetricsSnapshot[] | null;
+}
 export type PingVars = Record<never, never>;
 export type PingResult = { ping: string | null };
 export const pingQuery: EngineReadDocument<PingVars, PingResult> = {
@@ -922,6 +1017,150 @@ export const deployRunsByManifestQuery: EngineReadDocument<
 };
 
 
+
+export type TranslationPolicyVersionQueryVars = { siteUuid: string };
+export type TranslationPolicyVersionQueryResult = {
+  translationPolicyForSite: TranslationPolicyVersion | null;
+};
+export const translationPolicyForSiteQuery: EngineReadDocument<
+  TranslationPolicyVersionQueryVars,
+  TranslationPolicyVersionQueryResult
+> = {
+  name: "translationPolicyForSite",
+  document: `query TranslationPolicyForSiteQuery($siteUuid: String!) {
+  translationPolicyForSite(siteUuid: $siteUuid) {
+    partitionKey
+    policyUuid
+    siteUuid
+    version
+    requiredLocales
+    optionalLocales
+    staleAfterHours
+    status
+    supersededByUuid
+    requiredLocaleCount
+    optionalLocaleCount
+    hasRequiredLocales
+    revision
+    createdBy
+    createdAt
+    updatedBy
+    updatedAt
+  }
+}`,
+};
+
+export type ArtifactsQueryVars = {
+  siteUuid?: string;
+  kind?: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type ArtifactsQueryResult = { artifactList: ArtifactList | null };
+export const artifactListQuery: EngineReadDocument<ArtifactsQueryVars, ArtifactsQueryResult> = {
+  name: "artifactList",
+  document: `query ArtifactListQuery($siteUuid: String, $kind: String, $pageNumber: Int, $limit: Int) {
+  artifactList(siteUuid: $siteUuid, kind: $kind, pageNumber: $pageNumber, limit: $limit) {
+    pageSize
+    pageNumber
+    total
+    artifactList {
+      partitionKey
+      artifactUuid
+      siteUuid
+      kind
+      locale
+      generatedFromPolicyUuid
+      generatedFromContentVersionUuids
+      contentHash
+      content
+      revision
+      createdBy
+      createdAt
+      updatedBy
+      updatedAt
+    }
+  }
+}`,
+};
+
+export type AnalyticsConnectionsQueryVars = {
+  siteUuid?: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type AnalyticsConnectionsQueryResult = {
+  analyticsConnectionList: AnalyticsConnectionList | null;
+};
+export const analyticsConnectionListQuery: EngineReadDocument<
+  AnalyticsConnectionsQueryVars,
+  AnalyticsConnectionsQueryResult
+> = {
+  name: "analyticsConnectionList",
+  document: `query AnalyticsConnectionListQuery($siteUuid: String, $pageNumber: Int, $limit: Int) {
+  analyticsConnectionList(siteUuid: $siteUuid, pageNumber: $pageNumber, limit: $limit) {
+    pageSize
+    pageNumber
+    total
+    analyticsConnectionList {
+      partitionKey
+      connectionUuid
+      siteUuid
+      source
+      propertyRef
+      credentialRef
+      mappingNotes
+      duplicateWindowHours
+      status
+      revision
+      createdBy
+      createdAt
+      updatedBy
+      updatedAt
+    }
+  }
+}`,
+};
+
+export type MetricsSnapshotsQueryVars = {
+  siteUuid?: string;
+  source?: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type MetricsSnapshotsQueryResult = { metricsSnapshotList: MetricsSnapshotList | null };
+export const metricsSnapshotListQuery: EngineReadDocument<
+  MetricsSnapshotsQueryVars,
+  MetricsSnapshotsQueryResult
+> = {
+  name: "metricsSnapshotList",
+  document: `query MetricsSnapshotListQuery($siteUuid: String, $source: String, $pageNumber: Int, $limit: Int) {
+  metricsSnapshotList(siteUuid: $siteUuid, source: $source, pageNumber: $pageNumber, limit: $limit) {
+    pageSize
+    pageNumber
+    total
+    metricsSnapshotList {
+      partitionKey
+      snapshotUuid
+      siteUuid
+      analyticsConnectionUuid
+      source
+      windowStart
+      windowEnd
+      timezone
+      data
+      complete
+      missingSources
+      snapshotHash
+      revision
+      createdBy
+      createdAt
+      updatedBy
+      updatedAt
+    }
+  }
+}`,
+};
 /** Query documents only; mutation documents are banned in the read phase. */
 export const readDocuments: ReadonlyArray<EngineReadDocument> = [
   pingQuery,
@@ -941,4 +1180,8 @@ export const readDocuments: ReadonlyArray<EngineReadDocument> = [
   releaseManifestListQuery,
   releaseItemsByManifestQuery,
   deployRunsByManifestQuery,
+  translationPolicyForSiteQuery,
+  artifactListQuery,
+  analyticsConnectionListQuery,
+  metricsSnapshotListQuery,
 ];

@@ -23,6 +23,8 @@ export const AVAILABILITY_SCREENS = [
   "connections",
   "content",
   "release",
+  "locales",
+  "measurement",
 ] as const;
 
 export type AvailabilityScreen = (typeof AVAILABILITY_SCREENS)[number];
@@ -198,6 +200,26 @@ export const SCREEN_AVAILABILITY_RULES: Record<AvailabilityScreen, ScreenAvailab
     "authorized-read-empty": "The authorized release read succeeded and returned no manifests.",
     "gateway-confirmation-pending":
       "Release reads wait on the Phase-0 gateway confirmations (kickoff §4.5 items 1-3).",
+  },
+  locales: {
+    "read-in-flight": "Reading the translation policy and generated artifacts.",
+    "transport-unavailable": "The Website Engine did not answer the locales read.",
+    "engine-denied": "The Website Engine denied this principal on the locales read.",
+    "engine-failed": "The locales read failed; nothing is shown as empty.",
+    "authorized-read-empty":
+      "The authorized locales read succeeded and returned no policy or artifacts.",
+    "gateway-confirmation-pending":
+      "Locale reads wait on the Phase-0 gateway confirmations (kickoff §4.5 items 1-3).",
+  },
+  measurement: {
+    "read-in-flight": "Reading analytics connections and metrics snapshots.",
+    "transport-unavailable": "The Website Engine did not answer the measurement read.",
+    "engine-denied": "The Website Engine denied this principal on the measurement read.",
+    "engine-failed": "The measurement read failed; nothing is shown as empty.",
+    "authorized-read-empty":
+      "The authorized measurement read succeeded and returned no connections or snapshots.",
+    "gateway-confirmation-pending":
+      "Measurement reads wait on the Phase-0 gateway confirmations (kickoff §4.5 items 1-3).",
   },
 };
 

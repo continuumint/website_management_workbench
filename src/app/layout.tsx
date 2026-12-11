@@ -38,6 +38,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/content" className="text-accent underline decoration-dotted">
               Content
             </Link>
+            <Link href="/locales" className="text-accent underline decoration-dotted">
+              Locales
+            </Link>
+            <Link href="/measurement" className="text-accent underline decoration-dotted">
+              Measurement
+            </Link>
           </nav>
         </header>
         <main className="p-page">{children}</main>
