@@ -1,11 +1,11 @@
-import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-
 import ConnectionsPage from "@/app/(operator)/connections/page";
 import ContentPage from "@/app/(operator)/content/page";
 import LeadsPage from "@/app/(operator)/leads/page";
 import OverviewPage from "@/app/(operator)/overview/page";
 import SitesPage from "@/app/(operator)/sites/page";
+import ReleasePage from "@/app/(operator)/release/page";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
 import { AVAILABILITY_LABELS } from "@/types/availability";
 import { SESSION_PENDING_REASON } from "@/server/session";
 
@@ -21,6 +21,7 @@ describe("operator routes render the pending-session blocked state", () => {
     ["leads", () => renderToString(<LeadsPage />)],
     ["connections", () => renderToString(<ConnectionsPage />)],
     ["content", () => renderToString(<ContentPage />)],
+    ["release", () => renderToString(<ReleasePage />)],
   ];
 
   it.each(cases)("$1 names the gateway confirmation and stays blocked", (_name, render) => {

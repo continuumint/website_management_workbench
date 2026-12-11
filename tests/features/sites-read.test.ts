@@ -127,6 +127,18 @@ describe("readSitesView availability mapping", () => {
       async readDecisionRequestList() {
         return inner.readDecisionRequestList();
       },
+      async readReleaseManifest() {
+        return inner.readReleaseManifest();
+      },
+      async readReleaseManifestList() {
+        return inner.readReleaseManifestList();
+      },
+      async readReleaseItemsByManifest() {
+        return inner.readReleaseItemsByManifest();
+      },
+      async readDeployRunsByManifest() {
+        return inner.readDeployRunsByManifest();
+      },
     };
     const result = await readSitesView({ scope, transport });
     expect(result.data?.site.origin).toBe("https://fictional.example");

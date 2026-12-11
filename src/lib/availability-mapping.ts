@@ -22,6 +22,7 @@ export const AVAILABILITY_SCREENS = [
   "leads",
   "connections",
   "content",
+  "release",
 ] as const;
 
 export type AvailabilityScreen = (typeof AVAILABILITY_SCREENS)[number];
@@ -188,6 +189,15 @@ export const SCREEN_AVAILABILITY_RULES: Record<AvailabilityScreen, ScreenAvailab
     "gates-open": "Content review and publishing stay blocked until the named gates close.",
     "gateway-confirmation-pending":
       "Content reads wait on the Phase-0 gateway confirmations (kickoff §4.5 items 1-3).",
+  },
+  release: {
+    "read-in-flight": "Reading release manifests, item lineage and deploy runs.",
+    "transport-unavailable": "The Website Engine did not answer the release read.",
+    "engine-denied": "The Website Engine denied this principal on the release read.",
+    "engine-failed": "The release read failed; nothing is shown as empty.",
+    "authorized-read-empty": "The authorized release read succeeded and returned no manifests.",
+    "gateway-confirmation-pending":
+      "Release reads wait on the Phase-0 gateway confirmations (kickoff §4.5 items 1-3).",
   },
 };
 

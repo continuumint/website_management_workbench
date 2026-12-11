@@ -29,6 +29,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/connections" className="text-accent underline decoration-dotted">
               Connections
             </Link>
+            <Link href="/release" className="text-accent underline decoration-dotted">
+              Release
+            </Link>
             <Link href="/states" className="text-accent underline decoration-dotted">
               Availability states
             </Link>

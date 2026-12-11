@@ -1,11 +1,10 @@
 /**
  * L1 — home of engine GraphQL read documents.
  *
- * The contract is the mirrored schema snapshot
  * (src/gql/engine-schema.graphql, engine commit
- * a2cc5361d0c075410f4ca5aa0c52a276d00f517f, contract v0.3: adds content
- * governance documents, locale content, content versions and decision
- * requests; purely additive to v0.2).
+ * df26a580c41529d8894f0e60903d442b86e27421, contract v0.4: adds release
+ * integrity — release manifests, release items, fenced deploy runs and
+ * provider deployments; purely additive to v0.3).
  * Every document below is derived from a Query field of that snapshot and
  * is checked against the mirror by tests/gql-contract.test.ts. Phase 0/1
  * ships query documents only, and none of them is dispatched: the fetch
@@ -261,6 +260,7 @@ export interface DecisionRequestList {
 }
 
 export interface SiteReadiness {
+
   siteId: string;
   configVersionState: string;
   marketingConnectionState: string;
@@ -270,6 +270,84 @@ export interface SiteReadiness {
   pendingReconciliations: number;
   openMonitoringEvents: number;
   recentFailedAttempts: number;
+}
+export interface ReleaseManifest {
+  partitionKey: string | null;
+  manifestUuid: string | null;
+  siteUuid: string | null;
+  targetUuid: string | null;
+  title: string | null;
+  status: string | null;
+  manifestHash: string | null;
+  itemCount: number | null;
+  frozenBy: string | null;
+  frozenAt: EngineDateTime | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface ReleaseManifestList {
+  pageSize: number | null;
+  pageNumber: number | null;
+  total: number | null;
+  releaseManifestList: ReleaseManifest[] | null;
+}
+
+export interface ReleaseItem {
+  partitionKey: string | null;
+  itemUuid: string | null;
+  manifestUuid: string | null;
+  itemIndex: number | null;
+  itemType: string | null;
+  subjectUuid: string | null;
+  subjectHash: string | null;
+  exactVersion: string | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface ReleaseItemList {
+  pageSize: number | null;
+  pageNumber: number | null;
+  total: number | null;
+  releaseItemList: ReleaseItem[] | null;
+}
+
+export interface DeployRun {
+  partitionKey: string | null;
+  deployRunUuid: string | null;
+  manifestUuid: string | null;
+  siteUuid: string | null;
+  targetUuid: string | null;
+  manifestHash: string | null;
+  status: string | null;
+  outcome: string | null;
+  evidence: EngineJson | null;
+  fenceToken: string | null;
+  fenceTokenHash: string | null;
+  leaseSeconds: number | null;
+  leaseExpiresAt: EngineDateTime | null;
+  startedBy: string | null;
+  startedAt: EngineDateTime | null;
+  completedAt: EngineDateTime | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface DeployRunList {
+  pageSize: number | null;
+  pageNumber: number | null;
+  total: number | null;
+  deployRunList: DeployRun[] | null;
 }
 
 export type PingVars = Record<never, never>;
@@ -694,6 +772,156 @@ export const decisionRequestListQuery: EngineReadDocument<
 }`,
 };
 
+export type ReleaseManifestQueryVars = { manifestUuid: string };
+export type ReleaseManifestQueryResult = { releaseManifest: ReleaseManifest | null };
+export const releaseManifestQuery: EngineReadDocument<
+  ReleaseManifestQueryVars,
+  ReleaseManifestQueryResult
+> = {
+  name: "releaseManifest",
+  document: `query ReleaseManifestQuery($manifestUuid: ID!) {
+  releaseManifest(manifestUuid: $manifestUuid) {
+    partitionKey
+    manifestUuid
+    siteUuid
+    targetUuid
+    title
+    status
+    manifestHash
+    itemCount
+    frozenBy
+    frozenAt
+    revision
+    createdBy
+    createdAt
+    updatedBy
+    updatedAt
+  }
+}`,
+};
+
+export type ReleaseManifestListQueryVars = {
+  status?: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type ReleaseManifestListQueryResult = {
+  releaseManifestList: ReleaseManifestList | null;
+};
+export const releaseManifestListQuery: EngineReadDocument<
+  ReleaseManifestListQueryVars,
+  ReleaseManifestListQueryResult
+> = {
+  name: "releaseManifestList",
+  document: `query ReleaseManifestListQuery($status: String, $pageNumber: Int, $limit: Int) {
+  releaseManifestList(status: $status, pageNumber: $pageNumber, limit: $limit) {
+    pageSize
+    pageNumber
+    total
+    releaseManifestList {
+      partitionKey
+      manifestUuid
+      siteUuid
+      targetUuid
+      title
+      status
+      manifestHash
+      itemCount
+      frozenBy
+      frozenAt
+      revision
+      createdBy
+      createdAt
+      updatedBy
+      updatedAt
+    }
+  }
+}`,
+};
+
+export type ReleaseItemsByManifestQueryVars = {
+  manifestUuid: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type ReleaseItemsByManifestQueryResult = {
+  releaseItemsByManifest: ReleaseItemList | null;
+};
+export const releaseItemsByManifestQuery: EngineReadDocument<
+  ReleaseItemsByManifestQueryVars,
+  ReleaseItemsByManifestQueryResult
+> = {
+  name: "releaseItemsByManifest",
+  document: `query ReleaseItemsByManifestQuery($manifestUuid: ID!, $pageNumber: Int, $limit: Int) {
+  releaseItemsByManifest(manifestUuid: $manifestUuid, pageNumber: $pageNumber, limit: $limit) {
+    pageSize
+    pageNumber
+    total
+    releaseItemList {
+      partitionKey
+      itemUuid
+      manifestUuid
+      itemIndex
+      itemType
+      subjectUuid
+      subjectHash
+      exactVersion
+      revision
+      createdBy
+      createdAt
+      updatedBy
+      updatedAt
+    }
+  }
+}`,
+};
+
+export type DeployRunsByManifestQueryVars = {
+  manifestUuid: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type DeployRunsByManifestQueryResult = {
+  deployRunsByManifest: DeployRunList | null;
+};
+export const deployRunsByManifestQuery: EngineReadDocument<
+  DeployRunsByManifestQueryVars,
+  DeployRunsByManifestQueryResult
+> = {
+  name: "deployRunsByManifest",
+  document: `query DeployRunsByManifestQuery($manifestUuid: ID!, $pageNumber: Int, $limit: Int) {
+  deployRunsByManifest(manifestUuid: $manifestUuid, pageNumber: $pageNumber, limit: $limit) {
+    pageSize
+    pageNumber
+    total
+    deployRunList {
+      partitionKey
+      deployRunUuid
+      manifestUuid
+      siteUuid
+      targetUuid
+      manifestHash
+      status
+      outcome
+      evidence
+      fenceToken
+      fenceTokenHash
+      leaseSeconds
+      leaseExpiresAt
+      startedBy
+      startedAt
+      completedAt
+      revision
+      createdBy
+      createdAt
+      updatedBy
+      updatedAt
+    }
+  }
+}`,
+};
+
+
 /** Query documents only; mutation documents are banned in the read phase. */
 export const readDocuments: ReadonlyArray<EngineReadDocument> = [
   pingQuery,
@@ -709,4 +937,8 @@ export const readDocuments: ReadonlyArray<EngineReadDocument> = [
   contentDocumentListQuery,
   contentDocumentVersionsByDocumentQuery,
   decisionRequestListQuery,
+  releaseManifestQuery,
+  releaseManifestListQuery,
+  releaseItemsByManifestQuery,
+  deployRunsByManifestQuery,
 ];

@@ -1,11 +1,9 @@
 /**
  * L1 — the engine read transport seam. PENDING.
  *
- * The engine REST/GraphQL read surface is pinned (snapshot v0.3, engine
- * commit a2cc5361, mirrored in src/gql/engine-schema.graphql), but no
+ * The engine REST/GraphQL read surface is pinned (snapshot v0.4, engine
+ * commit df26a580, mirrored in src/gql/engine-schema.graphql), but no
  * dispatch transport is wired in this phase: the seam exists as a port and
- * nothing in src/ implements it. The only implementations of this port are
- * fictional, labeled fixtures created inside tests. Until a confirmed read
  * dispatch design lands:
  *
  *  - no production code may pass an `EngineReadTransport` value other than
@@ -45,6 +43,14 @@ import type {
   ContentDocumentVersionsQueryVars,
   DecisionRequestListQueryResult,
   DecisionRequestListQueryVars,
+  ReleaseManifestQueryResult,
+  ReleaseManifestQueryVars,
+  ReleaseManifestListQueryResult,
+  ReleaseManifestListQueryVars,
+  ReleaseItemsByManifestQueryResult,
+  ReleaseItemsByManifestQueryVars,
+  DeployRunsByManifestQueryResult,
+  DeployRunsByManifestQueryVars,
 } from "@/gql/documents";
 
 export const ENGINE_TRANSPORT_PENDING_REASON =
@@ -96,4 +102,16 @@ export interface EngineReadTransport {
   readDecisionRequestList(
     vars: DecisionRequestListQueryVars,
   ): Promise<TransportResult<DecisionRequestListQueryResult>>;
+  readReleaseManifest(
+    vars: ReleaseManifestQueryVars,
+  ): Promise<TransportResult<ReleaseManifestQueryResult>>;
+  readReleaseManifestList(
+    vars: ReleaseManifestListQueryVars,
+  ): Promise<TransportResult<ReleaseManifestListQueryResult>>;
+  readReleaseItemsByManifest(
+    vars: ReleaseItemsByManifestQueryVars,
+  ): Promise<TransportResult<ReleaseItemsByManifestQueryResult>>;
+  readDeployRunsByManifest(
+    vars: DeployRunsByManifestQueryVars,
+  ): Promise<TransportResult<DeployRunsByManifestQueryResult>>;
 }
