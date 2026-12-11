@@ -26,6 +26,7 @@ export const AVAILABILITY_SCREENS = [
   "locales",
   "measurement",
   "performance",
+  "social",
 ] as const;
 
 export type AvailabilityScreen = (typeof AVAILABILITY_SCREENS)[number];
@@ -231,6 +232,16 @@ export const SCREEN_AVAILABILITY_RULES: Record<AvailabilityScreen, ScreenAvailab
       "The authorized performance read succeeded and returned no observations, insights or proposals.",
     "gateway-confirmation-pending":
       "Performance reads wait on the Phase-0 gateway confirmations (kickoff §4.5 items 1-3).",
+  },
+  social: {
+    "read-in-flight": "Reading social post drafts, frozen versions, publications and accounts.",
+    "transport-unavailable": "The Website Engine did not answer the social read.",
+    "engine-denied": "The Website Engine denied this principal on the social read.",
+    "engine-failed": "The social read failed; nothing is shown as empty.",
+    "authorized-read-empty":
+      "The authorized social read succeeded and returned no drafts, versions, publications or accounts.",
+    "gateway-confirmation-pending":
+      "Social reads wait on the Phase-0 gateway confirmations (kickoff §4.5 items 1-3).",
   },
 };
 

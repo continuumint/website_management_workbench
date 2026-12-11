@@ -1,10 +1,11 @@
 /**
  * L1 — home of engine GraphQL read documents.
  * (src/gql/engine-schema.graphql, engine commit
- * e71d4dff79983fd7f4460a1ffa6fcd98eb1229dc, contract v0.6: adds
- * improvement/operations reads — GEO observations, content insights,
- * enhancement proposals and the site provisioning mappings; purely
- * additive to v0.5). Every document below is derived from a Query field of
+ * b88d40db9d994c6427bbbb03b6e9afcf86665cfa, contract v0.7: adds the
+ * social surface — post drafts with frozen versions carrying the
+ * platform-bound post hash, per-destination publications with
+ * append-only observations and reconciliation, and social account
+ * connections; purely additive to v0.6). Every document below is derived from a Query field of
  * that snapshot and is checked against the mirror by tests/gql-contract.test.ts.
  * Phase 0/1
  * ships query documents only, and none of them is dispatched: the fetch
@@ -565,6 +566,114 @@ export interface DomainAssignmentList {
   pageNumber: number | null;
   total: number | null;
   domainAssignmentList: DomainAssignment[] | null;
+}
+
+export interface SocialAccountConnection {
+  partitionKey: string | null;
+  connectionUuid: string | null;
+  siteUuid: string | null;
+  tenantUuid: string | null;
+  platform: string | null;
+  accountHandle: string | null;
+  credentialRef: string | null;
+  mappingNotes: EngineJson | null;
+  status: string | null;
+  linkedBy: string | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface SocialAccountConnectionList {
+  pageSize: number | null;
+  pageNumber: number | null;
+  total: number | null;
+  socialAccountConnectionList: SocialAccountConnection[] | null;
+}
+
+export interface SocialPostDraft {
+  partitionKey: string | null;
+  draftUuid: string | null;
+  siteUuid: string | null;
+  tenantUuid: string | null;
+  platform: string | null;
+  body: string | null;
+  mediaRefs: string[] | null;
+  linkMetadata: EngineJson | null;
+  status: string | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface SocialPostDraftList {
+  pageSize: number | null;
+  pageNumber: number | null;
+  total: number | null;
+  socialPostDraftList: SocialPostDraft[] | null;
+}
+
+export interface SocialPostVersion {
+  partitionKey: string | null;
+  versionUuid: string | null;
+  draftUuid: string | null;
+  siteUuid: string | null;
+  tenantUuid: string | null;
+  platform: string | null;
+  body: string | null;
+  mediaRefs: string[] | null;
+  linkMetadata: EngineJson | null;
+  postHash: string | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface SocialPostVersionList {
+  pageSize: number | null;
+  pageNumber: number | null;
+  total: number | null;
+  socialPostVersionList: SocialPostVersion[] | null;
+}
+
+export interface SocialPublication {
+  partitionKey: string | null;
+  publicationUuid: string | null;
+  versionUuid: string | null;
+  draftUuid: string | null;
+  siteUuid: string | null;
+  destination: string | null;
+  platform: string | null;
+  postHash: string | null;
+  status: string | null;
+  outcome: string | null;
+  providerRefs: string[] | null;
+  observationEvidence: EngineJson | null;
+  fenceToken: string | null;
+  fenceTokenHash: string | null;
+  reconciliation: EngineJson | null;
+  leaseSeconds: number | null;
+  leaseExpiresAt: EngineDateTime | null;
+  startedBy: string | null;
+  completedAt: EngineDateTime | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface SocialPublicationList {
+  pageSize: number | null;
+  pageNumber: number | null;
+  total: number | null;
+  socialPublicationList: SocialPublication[] | null;
 }
 
 export type PingResult = { ping: string | null };
@@ -1469,6 +1578,170 @@ export const domainAssignmentListQuery: EngineReadDocument<
 }`,
 };
 
+
+export type SocialPostDraftsQueryVars = {
+  siteUuid?: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type SocialPostDraftsQueryResult = {
+  socialPostDraftsBySite: SocialPostDraftList | null;
+};
+export const socialPostDraftsBySiteQuery: EngineReadDocument<
+  SocialPostDraftsQueryVars,
+  SocialPostDraftsQueryResult
+> = {
+  name: "socialPostDraftsBySite",
+  document: `query SocialPostDraftsBySiteQuery($siteUuid: String, $pageNumber: Int, $limit: Int) {
+  socialPostDraftsBySite(siteUuid: $siteUuid, pageNumber: $pageNumber, limit: $limit) {
+    pageSize
+    pageNumber
+    total
+    socialPostDraftList {
+      partitionKey
+      draftUuid
+      siteUuid
+      tenantUuid
+      platform
+      body
+      mediaRefs
+      linkMetadata
+      status
+      revision
+      createdBy
+      createdAt
+      updatedBy
+      updatedAt
+    }
+  }
+}`,
+};
+
+export type SocialPostVersionsByDraftQueryVars = {
+  draftUuid: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type SocialPostVersionsByDraftQueryResult = {
+  socialPostVersionsByDraft: SocialPostVersionList | null;
+};
+export const socialPostVersionsByDraftQuery: EngineReadDocument<
+  SocialPostVersionsByDraftQueryVars,
+  SocialPostVersionsByDraftQueryResult
+> = {
+  name: "socialPostVersionsByDraft",
+  document: `query SocialPostVersionsByDraftQuery($draftUuid: ID!, $pageNumber: Int, $limit: Int) {
+  socialPostVersionsByDraft(draftUuid: $draftUuid, pageNumber: $pageNumber, limit: $limit) {
+    pageSize
+    pageNumber
+    total
+    socialPostVersionList {
+      partitionKey
+      versionUuid
+      draftUuid
+      siteUuid
+      tenantUuid
+      platform
+      body
+      mediaRefs
+      linkMetadata
+      postHash
+      revision
+      createdBy
+      createdAt
+      updatedBy
+      updatedAt
+    }
+  }
+}`,
+};
+
+export type SocialPublicationsByVersionQueryVars = {
+  versionUuid: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type SocialPublicationsByVersionQueryResult = {
+  socialPublicationsByVersion: SocialPublicationList | null;
+};
+export const socialPublicationsByVersionQuery: EngineReadDocument<
+  SocialPublicationsByVersionQueryVars,
+  SocialPublicationsByVersionQueryResult
+> = {
+  name: "socialPublicationsByVersion",
+  document: `query SocialPublicationsByVersionQuery($versionUuid: ID!, $pageNumber: Int, $limit: Int) {
+  socialPublicationsByVersion(versionUuid: $versionUuid, pageNumber: $pageNumber, limit: $limit) {
+    pageSize
+    pageNumber
+    total
+    socialPublicationList {
+      partitionKey
+      publicationUuid
+      versionUuid
+      draftUuid
+      siteUuid
+      destination
+      platform
+      postHash
+      status
+      outcome
+      providerRefs
+      observationEvidence
+      fenceToken
+      fenceTokenHash
+      reconciliation
+      leaseSeconds
+      leaseExpiresAt
+      startedBy
+      completedAt
+      revision
+      createdBy
+      createdAt
+      updatedBy
+      updatedAt
+    }
+  }
+}`,
+};
+
+export type SocialAccountsBySiteQueryVars = {
+  siteUuid?: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type SocialAccountsBySiteQueryResult = {
+  socialAccountsBySite: SocialAccountConnectionList | null;
+};
+export const socialAccountsBySiteQuery: EngineReadDocument<
+  SocialAccountsBySiteQueryVars,
+  SocialAccountsBySiteQueryResult
+> = {
+  name: "socialAccountsBySite",
+  document: `query SocialAccountsBySiteQuery($siteUuid: String, $pageNumber: Int, $limit: Int) {
+  socialAccountsBySite(siteUuid: $siteUuid, pageNumber: $pageNumber, limit: $limit) {
+    pageSize
+    pageNumber
+    total
+    socialAccountConnectionList {
+      partitionKey
+      connectionUuid
+      siteUuid
+      tenantUuid
+      platform
+      accountHandle
+      credentialRef
+      mappingNotes
+      status
+      linkedBy
+      revision
+      createdBy
+      createdAt
+      updatedBy
+      updatedAt
+    }
+  }
+}`,
+};
 /** Query documents only; mutation documents are banned in the read phase. */
 export const readDocuments: ReadonlyArray<EngineReadDocument> = [
   pingQuery,
@@ -1497,4 +1770,8 @@ export const readDocuments: ReadonlyArray<EngineReadDocument> = [
   enhancementProposalListQuery,
   githubRepositoryListQuery,
   domainAssignmentListQuery,
+  socialPostDraftsBySiteQuery,
+  socialPostVersionsByDraftQuery,
+  socialPublicationsByVersionQuery,
+  socialAccountsBySiteQuery,
 ];

@@ -166,6 +166,18 @@ describe("readSitesView availability mapping", () => {
       async readDomainAssignmentList() {
         return inner.readDomainAssignmentList();
       },
+      async readSocialPostDrafts() {
+        return inner.readSocialPostDrafts();
+      },
+      async readSocialPostVersions() {
+        return inner.readSocialPostVersions();
+      },
+      async readSocialPublications() {
+        return inner.readSocialPublications();
+      },
+      async readSocialAccounts() {
+        return inner.readSocialAccounts();
+      },
     };
     const result = await readSitesView({ scope, transport });
     expect(result.data?.site.origin).toBe("https://fictional.example");

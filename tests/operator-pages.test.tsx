@@ -7,6 +7,7 @@ import ReleasePage from "@/app/(operator)/release/page";
 import LocalesPage from "@/app/(operator)/locales/page";
 import MeasurementPage from "@/app/(operator)/measurement/page";
 import PerformancePage from "@/app/(operator)/performance/page";
+import SocialPage from "@/app/(operator)/social/page";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AVAILABILITY_LABELS } from "@/types/availability";
@@ -28,6 +29,7 @@ describe("operator routes render the pending-session blocked state", () => {
     ["locales", () => renderToString(<LocalesPage />)],
     ["measurement", () => renderToString(<MeasurementPage />)],
     ["performance", () => renderToString(<PerformancePage />)],
+    ["social", () => renderToString(<SocialPage />)],
   ];
 
   it.each(cases)("$1 names the gateway confirmation and stays blocked", (_name, render) => {
@@ -55,5 +57,11 @@ describe("operator routes render the pending-session blocked state", () => {
     expect(html).toContain("accepted only by the signed-in person via the decision flow");
     expect(html).toContain("approved_by is rejected");
     expect(html).toContain("creates no version and no release");
+  });
+
+  it("the social route states the human-decision authorization note", () => {
+    const html = renderToString(<SocialPage />);
+    expect(html).toContain("signed-in person");
+    expect(html).toContain("bound to the exact version post hash");
   });
 });

@@ -47,6 +47,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/performance" className="text-accent underline decoration-dotted">
               Performance
             </Link>
+            <Link href="/social" className="text-accent underline decoration-dotted">
+              Social
+            </Link>
           </nav>
         </header>
         <main className="p-page">{children}</main>

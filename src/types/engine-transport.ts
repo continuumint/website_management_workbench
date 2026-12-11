@@ -1,8 +1,8 @@
 /**
  * L1 — the engine read transport seam. PENDING.
  *
- * The engine REST/GraphQL read surface is pinned (snapshot v0.6, engine
- * commit e71d4df, mirrored in src/gql/engine-schema.graphql), but no
+ * The engine REST/GraphQL read surface is pinned (snapshot v0.7, engine
+ * commit b88d40db, mirrored in src/gql/engine-schema.graphql), but no
  * dispatch transport is wired in this phase: the seam exists as a port and
  * dispatch design lands:
  *
@@ -69,6 +69,14 @@ import type {
   GithubRepositoriesQueryVars,
   DomainAssignmentsQueryResult,
   DomainAssignmentsQueryVars,
+  SocialPostDraftsQueryResult,
+  SocialPostDraftsQueryVars,
+  SocialPostVersionsByDraftQueryResult,
+  SocialPostVersionsByDraftQueryVars,
+  SocialPublicationsByVersionQueryResult,
+  SocialPublicationsByVersionQueryVars,
+  SocialAccountsBySiteQueryResult,
+  SocialAccountsBySiteQueryVars,
 } from "@/gql/documents";
 
 export const ENGINE_TRANSPORT_PENDING_REASON =
@@ -157,4 +165,16 @@ export interface EngineReadTransport {
   readDomainAssignmentList(
     vars: DomainAssignmentsQueryVars,
   ): Promise<TransportResult<DomainAssignmentsQueryResult>>;
+  readSocialPostDrafts(
+    vars: SocialPostDraftsQueryVars,
+  ): Promise<TransportResult<SocialPostDraftsQueryResult>>;
+  readSocialPostVersions(
+    vars: SocialPostVersionsByDraftQueryVars,
+  ): Promise<TransportResult<SocialPostVersionsByDraftQueryResult>>;
+  readSocialPublications(
+    vars: SocialPublicationsByVersionQueryVars,
+  ): Promise<TransportResult<SocialPublicationsByVersionQueryResult>>;
+  readSocialAccounts(
+    vars: SocialAccountsBySiteQueryVars,
+  ): Promise<TransportResult<SocialAccountsBySiteQueryResult>>;
 }
