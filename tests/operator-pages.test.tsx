@@ -2,6 +2,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import ConnectionsPage from "@/app/(operator)/connections/page";
+import ContentPage from "@/app/(operator)/content/page";
 import LeadsPage from "@/app/(operator)/leads/page";
 import OverviewPage from "@/app/(operator)/overview/page";
 import SitesPage from "@/app/(operator)/sites/page";
@@ -9,7 +10,7 @@ import { AVAILABILITY_LABELS } from "@/types/availability";
 import { SESSION_PENDING_REASON } from "@/server/session";
 
 /**
- * The four operator routes must render their pending-session state while no
+ * The operator routes must render their pending-session state while no
  * session can exist: `blocked`, naming the gateway confirmation, with no
  * read dispatched and no working-looking control anywhere.
  */
@@ -19,6 +20,7 @@ describe("operator routes render the pending-session blocked state", () => {
     ["sites", () => renderToString(<SitesPage />)],
     ["leads", () => renderToString(<LeadsPage />)],
     ["connections", () => renderToString(<ConnectionsPage />)],
+    ["content", () => renderToString(<ContentPage />)],
   ];
 
   it.each(cases)("$1 names the gateway confirmation and stays blocked", (_name, render) => {
@@ -34,5 +36,11 @@ describe("operator routes render the pending-session blocked state", () => {
     const html = renderToString(<LeadsPage />);
     expect(html).toContain("Marketing PII permission");
     expect(html).toContain("does not exist in the confirmed capability mapping");
+  });
+
+  it("the content route states the human-identity decision note", () => {
+    const html = renderToString(<ContentPage />);
+    expect(html).toContain("recorded under the signed-in person");
+    expect(html).toContain("approved_by is rejected");
   });
 });

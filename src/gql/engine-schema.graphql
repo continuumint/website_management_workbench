@@ -1,11 +1,11 @@
 # Mirror of website_management_engine/schema_snapshot.graphql.
-# Engine contract commit 11206a954a03d3dede20c66219f7e84527a60abf (v0.2:
-# adds siteReadiness/SiteReadinessType; the per-site site query stays),
-# snapshot SHA-256 216015030e9f5f3e3917536517dd33210c67e8a8e8180d85d7251cfda545ff64.
+# Engine contract commit a2cc5361d0c075410f4ca5aa0c52a276d00f517f (v0.3:
+# adds content governance: content documents, locale content, content
+# versions, import batches and decision requests; additive to v0.2),
+# snapshot SHA-256 20fdc02e52d6976cb7089894092830dd960bd877060ba759eebb846c8691fdf5.
 # Do not edit by hand. Re-mirror from the engine repo after an upstream
 # Regenerate; the contract test in tests/gql-contract.test.ts fails when a
 # document references a field or type this mirror no longer has.
-
 # website_management_engine GraphQL schema snapshot (S0-2)
 # Frozen phase 0-1 contract surface:
 #   mutations: createTenant, createSite, putAssistantConfigVersion,
@@ -203,6 +203,97 @@ enum ErrorCode {
   TENANT_SECRET_REQUIRED
 }
 
+type ContentDocumentType {
+  partitionKey: String
+  documentUuid: String
+  siteUuid: String
+  collectionUuid: String
+  slug: String
+  title: String
+  documentType: String
+  source: String
+  revision: Int
+  createdBy: String
+  createdAt: DateTime
+  updatedBy: String
+  updatedAt: DateTime
+}
+
+type ContentDocumentListType {
+  pageSize: Int
+  pageNumber: Int
+  total: Int
+  contentDocumentList: [ContentDocumentType]
+}
+
+type LocaleContentType {
+  partitionKey: String
+  localeContentUuid: String
+  siteUuid: String
+  documentUuid: String
+  locale: String
+  status: String
+  content: JSONString
+  source: String
+  revision: Int
+  createdBy: String
+  createdAt: DateTime
+  updatedBy: String
+  updatedAt: DateTime
+}
+
+type ContentVersionListType {
+  pageSize: Int
+  pageNumber: Int
+  total: Int
+  contentVersionList: [ContentVersionType]
+}
+
+type ContentVersionType {
+  partitionKey: String
+  versionUuid: String
+  siteUuid: String
+  documentUuid: String
+  localeContentUuid: String
+  locale: String
+  versionNo: Int
+  contentHash: String
+  content: JSONString
+  sourceType: String
+  sourceRef: String
+  sourceHash: String
+  revision: Int
+  createdBy: String
+  createdAt: DateTime
+  updatedBy: String
+  updatedAt: DateTime
+}
+
+type DecisionRequestType {
+  partitionKey: String
+  requestUuid: String
+  siteUuid: String
+  subjectType: String
+  subjectUuid: String
+  subjectHash: String
+  requestType: String
+  requestedBy: String
+  status: String
+  resolvedDecisionUuid: String
+  revision: Int
+  createdBy: String
+  createdAt: DateTime
+  updatedBy: String
+  updatedAt: DateTime
+}
+
+type DecisionRequestListType {
+  pageSize: Int
+  pageNumber: Int
+  total: Int
+  decisionRequestList: [DecisionRequestType]
+}
+
 type Query {
   ping: String
   siteReadiness(siteId: ID!): SiteReadinessType
@@ -213,6 +304,10 @@ type Query {
   leadHandoff(handoffUuid: String): LeadHandoffType
   leadHandoffList(recoveryState: String, sessionUuid: String, siteUuid: String, pageNumber: Int, limit: Int): LeadHandoffListType
   stateTransitionsBySubject(entityType: String, entityUuid: String, pageNumber: Int, limit: Int): StateTransitionListType
+  contentDocument(documentUuid: ID!): ContentDocumentType
+  contentDocumentList(siteUuid: String, documentType: String, pageNumber: Int, limit: Int): ContentDocumentListType
+  contentDocumentVersionsByDocument(documentUuid: ID!, pageNumber: Int, limit: Int): ContentVersionListType
+  decisionRequestList(status: String, pageNumber: Int, limit: Int): DecisionRequestListType
 }
 
 type Mutations {
@@ -225,6 +320,11 @@ type Mutations {
   prepareLeadHandoff(confirmedPayload: GenericScalar!, consentPolicyVersion: String!, submissionKey: String, token: String!): PrepareLeadHandoff
   recordLeadHandoffOutcome(expectedRevision: Int, handoffUuid: String!, outcome: String!, remoteReceiptReference: String): RecordLeadHandoffOutcome
   reconcileLeadHandoff(expectedRevision: Int, handoffUuid: String!, receiptFound: Boolean, remoteReceiptReference: String): ReconcileLeadHandoff
+  putContentDraft(collectionUuid: String, content: JSONString!, documentType: String, documentUuid: String, expectedRevision: Int, locale: String, siteUuid: String, slug: String, title: String): PutContentDraft
+  createContentVersion(content: JSONString, documentUuid: String!, locale: String, sourceHash: String, sourceRef: String, sourceType: String): CreateContentVersion
+  importShadowContent(documents: [JSONString]!, pinnedCommit: String!, siteUuid: String!, sourceHash: String!, sourceRef: String, sourceType: String): ImportShadowContent
+  requestContentReview(requestType: String, subjectType: String, subjectUuid: String!): RequestContentReview
+  recordContentDecision(action: String!, approvedBy: String, destination: String, expectedRevision: Int, requestUuid: String!, subjectHash: String!): RecordContentDecision
 }
 
 type CreateTenant {
@@ -318,4 +418,71 @@ type ReconcileLeadHandoff {
   leadHandoff: LeadHandoffType
   replayed: Boolean
   error: EngineErrorType
+}
+
+type PutContentDraft {
+  contentDocument: ContentDocumentType
+  localeContent: LocaleContentType
+  error: EngineErrorType
+}
+
+type CreateContentVersion {
+  contentVersion: ContentVersionType
+  replayed: Boolean
+  error: EngineErrorType
+}
+
+type ImportShadowContent {
+  importBatch: ImportBatchType
+  replayed: Boolean
+  error: EngineErrorType
+}
+
+type ImportBatchType {
+  partitionKey: String
+  batchUuid: String
+  siteUuid: String
+  sourceType: String
+  sourceRef: String
+  pinnedCommit: String
+  sourceHash: String
+  documentCount: Int
+  status: String
+  dedupeKey: String
+  revision: Int
+  createdBy: String
+  createdAt: DateTime
+  updatedBy: String
+  updatedAt: DateTime
+}
+
+type RequestContentReview {
+  decisionRequest: DecisionRequestType
+  replayed: Boolean
+  error: EngineErrorType
+}
+
+type RecordContentDecision {
+  decisionRequest: DecisionRequestType
+  decision: ApprovalDecisionType
+  error: EngineErrorType
+}
+
+type ApprovalDecisionType {
+  partitionKey: String
+  decisionUuid: String
+  siteUuid: String
+  requestUuid: String
+  subjectType: String
+  subjectUuid: String
+  subjectHash: String
+  action: String
+  destination: String
+  decidedBy: String
+  actorKind: String
+  revision: Int
+  createdBy: String
+  createdAt: DateTime
+  updatedBy: String
+  updatedAt: DateTime
 }

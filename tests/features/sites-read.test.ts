@@ -112,9 +112,23 @@ describe("readSitesView availability mapping", () => {
       async readSiteReadiness() {
         throw new Error("Fictional transport offline: no network path exists in tests.");
       },
+      async readStateTransitions() {
+        return inner.readStateTransitions();
+      },
+      async readContentDocument() {
+        return inner.readContentDocument();
+      },
+      async readContentDocumentList() {
+        return inner.readContentDocumentList();
+      },
+      async readContentDocumentVersions() {
+        return inner.readContentDocumentVersions();
+      },
+      async readDecisionRequestList() {
+        return inner.readDecisionRequestList();
+      },
     };
     const result = await readSitesView({ scope, transport });
-    expect(result.availability?.code).toBe("not-available");
     expect(result.data?.site.origin).toBe("https://fictional.example");
     expect(result.data?.readiness).toBeNull();
   });

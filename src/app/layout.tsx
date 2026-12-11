@@ -32,6 +32,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/states" className="text-accent underline decoration-dotted">
               Availability states
             </Link>
+            <Link href="/content" className="text-accent underline decoration-dotted">
+              Content
+            </Link>
           </nav>
         </header>
         <main className="p-page">{children}</main>

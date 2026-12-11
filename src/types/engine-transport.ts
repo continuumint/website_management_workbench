@@ -1,8 +1,8 @@
 /**
  * L1 — the engine read transport seam. PENDING.
  *
- * The engine REST/GraphQL read surface is pinned (snapshot v0.2.1, engine
- * commit 11206a95, mirrored in src/gql/engine-schema.graphql), but no
+ * The engine REST/GraphQL read surface is pinned (snapshot v0.3, engine
+ * commit a2cc5361, mirrored in src/gql/engine-schema.graphql), but no
  * dispatch transport is wired in this phase: the seam exists as a port and
  * nothing in src/ implements it. The only implementations of this port are
  * fictional, labeled fixtures created inside tests. Until a confirmed read
@@ -35,6 +35,16 @@ import type {
   SiteQueryVars,
   SiteReadinessQueryResult,
   SiteReadinessQueryVars,
+  StateTransitionsQueryResult,
+  StateTransitionsQueryVars,
+  ContentDocumentListQueryResult,
+  ContentDocumentListQueryVars,
+  ContentDocumentQueryResult,
+  ContentDocumentQueryVars,
+  ContentDocumentVersionsQueryResult,
+  ContentDocumentVersionsQueryVars,
+  DecisionRequestListQueryResult,
+  DecisionRequestListQueryVars,
 } from "@/gql/documents";
 
 export const ENGINE_TRANSPORT_PENDING_REASON =
@@ -71,4 +81,19 @@ export interface EngineReadTransport {
   readLeadHandoffList(
     vars: LeadHandoffListQueryVars,
   ): Promise<TransportResult<LeadHandoffListQueryResult>>;
+  readStateTransitions(
+    vars: StateTransitionsQueryVars,
+  ): Promise<TransportResult<StateTransitionsQueryResult>>;
+  readContentDocument(
+    vars: ContentDocumentQueryVars,
+  ): Promise<TransportResult<ContentDocumentQueryResult>>;
+  readContentDocumentList(
+    vars: ContentDocumentListQueryVars,
+  ): Promise<TransportResult<ContentDocumentListQueryResult>>;
+  readContentDocumentVersions(
+    vars: ContentDocumentVersionsQueryVars,
+  ): Promise<TransportResult<ContentDocumentVersionsQueryResult>>;
+  readDecisionRequestList(
+    vars: DecisionRequestListQueryVars,
+  ): Promise<TransportResult<DecisionRequestListQueryResult>>;
 }

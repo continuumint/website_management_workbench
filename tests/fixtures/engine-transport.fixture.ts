@@ -10,17 +10,24 @@
  */
 
 import type {
-  Site,
-  SiteReadiness,
-  SiteListQueryResult,
   AssistantConfigVersion,
   AssistantConfigVersionsQueryResult,
-  MarketingConnection,
-  MarketingConnectionsQueryResult,
+  ContentDocument,
+  ContentDocumentListQueryResult,
+  ContentDocumentQueryResult,
+  ContentDocumentVersionsQueryResult,
+  ContentVersion,
+  DecisionRequest,
+  DecisionRequestListQueryResult,
   LeadHandoff,
   LeadHandoffQueryResult,
   LeadHandoffListQueryResult,
+  MarketingConnection,
+  MarketingConnectionsQueryResult,
   PingResult,
+  Site,
+  SiteReadiness,
+  SiteListQueryResult,
   SiteQueryResult,
 } from "@/gql/documents";
 import type {
@@ -40,6 +47,13 @@ export type FictionalEngineData = {
   leadDetail?: LeadHandoff | null;
   connections?: MarketingConnection[];
   connectionsError?: EnginePayloadError | null;
+  contentDocument?: ContentDocument | null;
+  contentDocuments?: ContentDocument[];
+  contentDocumentsError?: EnginePayloadError | null;
+  contentVersions?: ContentVersion[];
+  contentVersionsError?: EnginePayloadError | null;
+  decisionRequests?: DecisionRequest[];
+  decisionRequestsError?: EnginePayloadError | null;
 };
 
 function result<R>(
@@ -79,6 +93,21 @@ export class ThrowingEngineTransport implements EngineReadTransport {
     throw new Error("Fictional transport offline: no network path exists in tests.");
   }
   async readLeadHandoff(): Promise<never> {
+    throw new Error("Fictional transport offline: no network path exists in tests.");
+  }
+  async readStateTransitions(): Promise<never> {
+    throw new Error("Fictional transport offline: no network path exists in tests.");
+  }
+  async readContentDocument(): Promise<never> {
+    throw new Error("Fictional transport offline: no network path exists in tests.");
+  }
+  async readContentDocumentList(): Promise<never> {
+    throw new Error("Fictional transport offline: no network path exists in tests.");
+  }
+  async readContentDocumentVersions(): Promise<never> {
+    throw new Error("Fictional transport offline: no network path exists in tests.");
+  }
+  async readDecisionRequestList(): Promise<never> {
     throw new Error("Fictional transport offline: no network path exists in tests.");
   }
   async readLeadHandoffList(): Promise<never> {
@@ -153,6 +182,48 @@ export class FixtureEngineTransport implements EngineReadTransport {
         ? null
         : { leadHandoffList: { ...frameMembers(rows.length), leadHandoffList: rows } },
       this.data.leadsError,
+    );
+  }
+  async readStateTransitions(): Promise<never> {
+    throw new Error("Fictional fixture: stateTransitionsBySubject is not used by W-01 reads.");
+  }
+  async readContentDocument(): Promise<TransportResult<ContentDocumentQueryResult>> {
+    return result(
+      this.data.contentDocument === undefined
+        ? null
+        : { contentDocument: this.data.contentDocument },
+    );
+  }
+  async readContentDocumentList(): Promise<TransportResult<ContentDocumentListQueryResult>> {
+    const rows = this.data.contentDocuments;
+    return result(
+      rows === undefined
+        ? null
+        : { contentDocumentList: { ...frameMembers(rows.length), contentDocumentList: rows } },
+      this.data.contentDocumentsError,
+    );
+  }
+  async readContentDocumentVersions(): Promise<TransportResult<ContentDocumentVersionsQueryResult>> {
+    const rows = this.data.contentVersions;
+    return result(
+      rows === undefined
+        ? null
+        : {
+            contentDocumentVersionsByDocument: {
+              ...frameMembers(rows.length),
+              contentVersionList: rows,
+            },
+          },
+      this.data.contentVersionsError,
+    );
+  }
+  async readDecisionRequestList(): Promise<TransportResult<DecisionRequestListQueryResult>> {
+    const rows = this.data.decisionRequests;
+    return result(
+      rows === undefined
+        ? null
+        : { decisionRequestList: { ...frameMembers(rows.length), decisionRequestList: rows } },
+      this.data.decisionRequestsError,
     );
   }
 }
@@ -287,5 +358,116 @@ export const FICTIONAL_MARKETING_CONNECTIONS: MarketingConnection[] = [
     createdAt: "2026-12-02T12:00:00Z",
     updatedBy: "operator-fictional",
     updatedAt: "2026-12-06T12:00:00Z",
+  },
+];
+
+export const FICTIONAL_CONTENT_DOCUMENTS: ContentDocument[] = [
+  {
+    partitionKey: "partition-fictional",
+    documentUuid: "document-fictional-0001",
+    siteUuid: "site-fictional-0001",
+    collectionUuid: "collection-fictional-0001",
+    slug: "fictional-getting-started",
+    title: "Fictional getting started",
+    documentType: "page",
+    source: "workbench",
+    revision: 5,
+    createdBy: "agent-fictional-runtime",
+    createdAt: "2026-12-05T08:00:00Z",
+    updatedBy: "agent-fictional-runtime",
+    updatedAt: "2026-12-07T08:00:00Z",
+  },
+  {
+    partitionKey: "partition-fictional",
+    documentUuid: "document-fictional-0002",
+    siteUuid: "site-fictional-0001",
+    collectionUuid: "collection-fictional-0001",
+    slug: "fictional-pricing",
+    title: "Fictional pricing",
+    documentType: "page",
+    source: "site",
+    revision: 2,
+    createdBy: "operator-fictional",
+    createdAt: "2026-12-06T09:00:00Z",
+    updatedBy: "operator-fictional",
+    updatedAt: "2026-12-06T09:30:00Z",
+  },
+];
+
+export const FICTIONAL_CONTENT_VERSIONS: ContentVersion[] = [
+  {
+    partitionKey: "partition-fictional",
+    versionUuid: "version-fictional-0001",
+    siteUuid: "site-fictional-0001",
+    documentUuid: "document-fictional-0001",
+    localeContentUuid: "locale-content-fictional-0001",
+    locale: "en",
+    versionNo: 1,
+    contentHash: "sha256-fictional-content-0001",
+    content: JSON.stringify({ blocks: ["fictional draft paragraph"] }),
+    sourceType: "workbench",
+    sourceRef: "session-fictional-0001",
+    sourceHash: "sha256-fictional-source-0001",
+    revision: 1,
+    createdBy: "agent-fictional-runtime",
+    createdAt: "2026-12-05T08:10:00Z",
+    updatedBy: "agent-fictional-runtime",
+    updatedAt: "2026-12-05T08:10:00Z",
+  },
+  {
+    partitionKey: "partition-fictional",
+    versionUuid: "version-fictional-0002",
+    siteUuid: "site-fictional-0001",
+    documentUuid: "document-fictional-0001",
+    localeContentUuid: "locale-content-fictional-0001",
+    locale: "en",
+    versionNo: 2,
+    contentHash: "sha256-fictional-content-0002",
+    content: JSON.stringify({ blocks: ["fictional published paragraph"] }),
+    sourceType: "import",
+    sourceRef: "commit-fictional-0002",
+    sourceHash: "sha256-fictional-source-0002",
+    revision: 2,
+    createdBy: "import-writer-fictional",
+    createdAt: "2026-12-07T08:00:00Z",
+    updatedBy: "import-writer-fictional",
+    updatedAt: "2026-12-07T08:00:00Z",
+  },
+];
+
+export const FICTIONAL_DECISION_REQUESTS: DecisionRequest[] = [
+  {
+    partitionKey: "partition-fictional",
+    requestUuid: "request-fictional-0001",
+    siteUuid: "site-fictional-0001",
+    subjectType: "localeContent",
+    subjectUuid: "locale-content-fictional-0001",
+    subjectHash: "sha256-fictional-subject-0001",
+    requestType: "publish",
+    requestedBy: "agent-fictional-runtime",
+    status: "pending",
+    resolvedDecisionUuid: null,
+    revision: 1,
+    createdBy: "agent-fictional-runtime",
+    createdAt: "2026-12-08T10:00:00Z",
+    updatedBy: "agent-fictional-runtime",
+    updatedAt: "2026-12-08T10:00:00Z",
+  },
+  {
+    partitionKey: "partition-fictional",
+    requestUuid: "request-fictional-0002",
+    siteUuid: "site-fictional-0001",
+    subjectType: "localeContent",
+    subjectUuid: "locale-content-fictional-0002",
+    subjectHash: "sha256-fictional-subject-0002",
+    requestType: "publish",
+    requestedBy: "agent-fictional-runtime",
+    status: "approved",
+    resolvedDecisionUuid: "decision-fictional-0001",
+    revision: 2,
+    createdBy: "agent-fictional-runtime",
+    createdAt: "2026-12-08T11:00:00Z",
+    updatedBy: "approver-fictional",
+    updatedAt: "2026-12-09T11:00:00Z",
   },
 ];

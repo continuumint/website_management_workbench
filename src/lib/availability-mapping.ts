@@ -21,6 +21,7 @@ export const AVAILABILITY_SCREENS = [
   "sites-assistant",
   "leads",
   "connections",
+  "content",
 ] as const;
 
 export type AvailabilityScreen = (typeof AVAILABILITY_SCREENS)[number];
@@ -176,6 +177,17 @@ export const SCREEN_AVAILABILITY_RULES: Record<AvailabilityScreen, ScreenAvailab
     "marketing-connection-missing": "This site has no Marketing mapping; readiness evidence is absent.",
     "gateway-confirmation-pending":
       "Connection reads wait on the Phase-0 gateway confirmations (kickoff §4.5 items 1-3).",
+  },
+  content: {
+    "read-in-flight": "Reading content documents, versions and decision requests.",
+    "transport-unavailable": "The Website Engine did not answer the content read.",
+    "engine-denied": "The Website Engine denied this principal on the content read.",
+    "engine-failed": "The content read failed; nothing is shown as empty.",
+    "authorized-read-empty":
+      "The authorized content read succeeded and returned no documents or requests.",
+    "gates-open": "Content review and publishing stay blocked until the named gates close.",
+    "gateway-confirmation-pending":
+      "Content reads wait on the Phase-0 gateway confirmations (kickoff §4.5 items 1-3).",
   },
 };
 
