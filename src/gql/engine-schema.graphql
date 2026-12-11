@@ -1,7 +1,7 @@
 # Mirror of website_management_engine/schema_snapshot.graphql.
-# Engine contract commit 869078988f07ded70862a5383625b6014db1b90a
-# ("engine: phase-0/1 lead-pilot foundation"); snapshot SHA-256
-# ce5c3729811543614cc67aee36bdee01b02bb3106857e4956e92dac874934c7c.
+# Engine contract commit 11206a954a03d3dede20c66219f7e84527a60abf (v0.2:
+# adds siteReadiness/SiteReadinessType; the per-site site query stays),
+# snapshot SHA-256 216015030e9f5f3e3917536517dd33210c67e8a8e8180d85d7251cfda545ff64.
 # Do not edit by hand. Re-mirror from the engine repo after an upstream
 # Regenerate; the contract test in tests/gql-contract.test.ts fails when a
 # document references a field or type this mirror no longer has.
@@ -173,6 +173,18 @@ type StateTransitionType {
   updatedAt: DateTime
 }
 
+type SiteReadinessType {
+  siteId: ID!
+  configVersionState: String!
+  marketingConnectionState: String!
+  intakeCertified: Boolean!
+  openGates: [String!]!
+  expiredSessions: Int!
+  pendingReconciliations: Int!
+  openMonitoringEvents: Int!
+  recentFailedAttempts: Int!
+}
+
 """A structured mutation failure surfaced as a payload field."""
 type EngineErrorType {
   code: ErrorCode!
@@ -193,6 +205,7 @@ enum ErrorCode {
 
 type Query {
   ping: String
+  siteReadiness(siteId: ID!): SiteReadinessType
   site(siteUuid: String): SiteType
   siteList(pageNumber: Int, limit: Int, origin: String, authorityMode: String): SiteListType
   assistantConfigVersionsBySite(siteUuid: String, status: String, pageNumber: Int, limit: Int): AssistantConfigVersionListType

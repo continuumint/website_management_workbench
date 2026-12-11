@@ -3,14 +3,16 @@
  *
  * The contract is the mirrored schema snapshot
  * (src/gql/engine-schema.graphql, engine commit
- * 869078988f07ded70862a5383625b6014db1b90a). Every document below is
- * derived from a Query field of that snapshot and is checked against the
- * mirror by tests/gql-contract.test.ts. Phase 0/1 ships query documents
- * only, and none of them is dispatched: the fetch path lives in src/server
- * and src/clients, and wiring a dispatch is a later phase. The mutation
- * dispatch ban holds by construction (no mutation documents at all) and the
- * guard keeps it honest: a read document that mentions a mutation is a
- * violation (kickoff §6, plan §12 guard).
+ * 11206a954a03d3dede20c66219f7e84527a60abf, contract v0.2: adds
+ * siteReadiness/SiteReadinessType; the per-site site query stays).
+ * Every document below is derived from a Query field of that snapshot and
+ * is checked against the mirror by tests/gql-contract.test.ts. Phase 0/1
+ * ships query documents only, and none of them is dispatched: the fetch
+ * path lives in src/server and src/clients, and wiring a dispatch is a
+ * later phase. The mutation dispatch ban holds by construction (no
+ * mutation documents at all) and the guard keeps it honest: a read
+ * document that mentions a mutation is a violation (kickoff §6, plan §12
+ * guard).
  */
 
 export type EngineReadDocument<V = unknown, R = unknown> = {
@@ -166,12 +168,46 @@ export interface StateTransitionList {
   stateTransitionList: StateTransition[] | null;
 }
 
+export interface SiteReadiness {
+  siteId: string;
+  configVersionState: string;
+  marketingConnectionState: string;
+  intakeCertified: boolean;
+  openGates: string[];
+  expiredSessions: number;
+  pendingReconciliations: number;
+  openMonitoringEvents: number;
+  recentFailedAttempts: number;
+}
+
 export type PingVars = Record<never, never>;
 export type PingResult = { ping: string | null };
 export const pingQuery: EngineReadDocument<PingVars, PingResult> = {
   name: "ping",
   document: `query PingQuery {
   ping
+}`,
+};
+
+export type SiteReadinessQueryVars = { siteId: string };
+export type SiteReadinessQueryResult = { siteReadiness: SiteReadiness | null };
+export const siteReadinessQuery: EngineReadDocument<
+  SiteReadinessQueryVars,
+  SiteReadinessQueryResult
+> = {
+  name: "siteReadiness",
+  document: `query SiteReadinessQuery($siteId: ID!) {
+  siteReadiness(siteId: $siteId) {
+    siteId
+    configVersionState
+    marketingConnectionState
+    intakeCertified
+    openGates
+    expiredSessions
+    pendingReconciliations
+    openMonitoringEvents
+    recentFailedAttempts
+  }
 }`,
 };
 
@@ -425,6 +461,7 @@ export const stateTransitionsBySubjectQuery: EngineReadDocument<
 /** Query documents only; mutation documents are banned in the read phase. */
 export const readDocuments: ReadonlyArray<EngineReadDocument> = [
   pingQuery,
+  siteReadinessQuery,
   siteQuery,
   siteListQuery,
   assistantConfigVersionsBySiteQuery,
