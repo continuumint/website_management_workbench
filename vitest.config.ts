@@ -16,6 +16,9 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),
+      // server-only throws when resolved outside a react-server condition;
+      // tests import server modules, so it maps to an empty stub.
+      "server-only": path.resolve(import.meta.dirname, "tests/stubs/server-only-stub.mjs"),
     },
   },
 });
