@@ -1,0 +1,74 @@
+/**
+ * L1 — the engine read transport seam. PENDING.
+ *
+ * The engine REST/GraphQL read surface is pinned (snapshot v0.2.1, engine
+ * commit 11206a95, mirrored in src/gql/engine-schema.graphql), but no
+ * dispatch transport is wired in this phase: the seam exists as a port and
+ * nothing in src/ implements it. The only implementations of this port are
+ * fictional, labeled fixtures created inside tests. Until a confirmed read
+ * dispatch design lands:
+ *
+ *  - no production code may pass an `EngineReadTransport` value other than
+ *    one built in a test,
+ *  - the transport may never be constructed from environment state, URLs or
+ *    credentials in application code.
+ *
+ * Structured errors arrive payload-level as data.<field>.error
+ * { code message } per the pinned error contract (GW-C5; kickoff §4.5
+ * item 5), so every op returns the payload and the payload-level error
+ * side by side instead of throwing on structured engine errors.
+ */
+
+import type {
+  AssistantConfigVersionsQueryResult,
+  AssistantConfigVersionsQueryVars,
+  LeadHandoffListQueryResult,
+  LeadHandoffListQueryVars,
+  LeadHandoffQueryResult,
+  LeadHandoffQueryVars,
+  MarketingConnectionsQueryResult,
+  MarketingConnectionsQueryVars,
+  PingResult,
+  SiteListQueryResult,
+  SiteListQueryVars,
+  SiteQueryResult,
+  SiteQueryVars,
+  SiteReadinessQueryResult,
+  SiteReadinessQueryVars,
+} from "@/gql/documents";
+
+export const ENGINE_TRANSPORT_PENDING_REASON =
+  "The engine read transport is not wired: no dispatch client for the pinned read surface exists in this phase (plan §3), so the seam stays pending. It is implemented by fictional fixtures in tests only.";
+
+export class EngineTransportPendingError extends Error {
+  constructor() {
+    super(ENGINE_TRANSPORT_PENDING_REASON);
+    this.name = "EngineTransportPendingError";
+  }
+}
+
+/** Structured engine error carried at payload level (data.<field>.error). */
+export type EnginePayloadError = { code: string; message: string };
+
+export type TransportResult<R> = { payload: R | null; error: EnginePayloadError | null };
+
+/**
+ * The engine read transport port. Query operations only — the contract
+ * snapshot is read-only in this phase and no mutation dispatch exists.
+ */
+export interface EngineReadTransport {
+  ping(): Promise<TransportResult<PingResult>>;
+  readSiteReadiness(vars: SiteReadinessQueryVars): Promise<TransportResult<SiteReadinessQueryResult>>;
+  readSite(vars: SiteQueryVars): Promise<TransportResult<SiteQueryResult>>;
+  readSiteList(vars: SiteListQueryVars): Promise<TransportResult<SiteListQueryResult>>;
+  readAssistantConfigVersions(
+    vars: AssistantConfigVersionsQueryVars,
+  ): Promise<TransportResult<AssistantConfigVersionsQueryResult>>;
+  readMarketingConnections(
+    vars: MarketingConnectionsQueryVars,
+  ): Promise<TransportResult<MarketingConnectionsQueryResult>>;
+  readLeadHandoff(vars: LeadHandoffQueryVars): Promise<TransportResult<LeadHandoffQueryResult>>;
+  readLeadHandoffList(
+    vars: LeadHandoffListQueryVars,
+  ): Promise<TransportResult<LeadHandoffListQueryResult>>;
+}

@@ -17,6 +17,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/sign-in" className="text-accent underline decoration-dotted">
               Sign in
             </Link>
+            <Link href="/overview" className="text-accent underline decoration-dotted">
+              Overview
+            </Link>
+            <Link href="/sites" className="text-accent underline decoration-dotted">
+              Sites
+            </Link>
+            <Link href="/leads" className="text-accent underline decoration-dotted">
+              Leads
+            </Link>
+            <Link href="/connections" className="text-accent underline decoration-dotted">
+              Connections
+            </Link>
             <Link href="/states" className="text-accent underline decoration-dotted">
               Availability states
             </Link>

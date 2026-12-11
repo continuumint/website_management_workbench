@@ -1,4 +1,5 @@
 import { AVAILABILITY_LABELS, type Availability, type AvailabilityCode } from "@/types/availability";
+import { screenAvailability, type AvailabilityScreen } from "@/lib/availability-mapping";
 
 /**
  * L3 kit — availability state (plan §4.2 nine states, plan §10 quality bar).
@@ -46,5 +47,39 @@ export function AvailabilityState({ code, detail }: Availability) {
       </span>
       <p className="text-body text-fg">{detail}</p>
     </section>
+  );
+}
+
+/**
+ * L3 kit — the blocked screen state while the session is pending (W-01).
+ * Lives beside AvailabilityState so the kit stays a single import surface:
+ * kit modules never import one another (L3 zone). Renders the mapped
+ * `gateway-confirmation-pending` state for the screen plus the explicit
+ * no-dispatch notice; there is no half-working authenticated state to
+ * render instead (plan §6).
+ */export function GatewayPendingScreen({
+  screen,
+  reason,
+}: {
+  screen: AvailabilityScreen;
+  reason: string;
+}) {
+  const pending = screenAvailability(screen, { kind: "gateway-confirmation-pending" });
+  if (pending === null) {
+    throw new Error(
+      `Screen "${screen}" must map the gateway-confirmation-pending trigger; a pending session may never render as content.`,
+    );
+  }
+  return (
+    <div className="mt-card flex max-w-prose flex-col gap-card">
+      <AvailabilityState
+        code={pending.code}
+        detail={`${pending.detail} Pending session: ${reason}`}
+      />
+      <p className="text-body text-fg-muted">
+        While the session is pending this screen dispatches no engine read: the transport seam
+        is not wired, and it is exercised only by fictional, labeled fixture tests.
+      </p>
+    </div>
   );
 }

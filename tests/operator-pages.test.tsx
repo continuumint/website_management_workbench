@@ -1,0 +1,38 @@
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import ConnectionsPage from "@/app/(operator)/connections/page";
+import LeadsPage from "@/app/(operator)/leads/page";
+import OverviewPage from "@/app/(operator)/overview/page";
+import SitesPage from "@/app/(operator)/sites/page";
+import { AVAILABILITY_LABELS } from "@/types/availability";
+import { SESSION_PENDING_REASON } from "@/server/session";
+
+/**
+ * The four operator routes must render their pending-session state while no
+ * session can exist: `blocked`, naming the gateway confirmation, with no
+ * read dispatched and no working-looking control anywhere.
+ */
+describe("operator routes render the pending-session blocked state", () => {
+  const cases: ReadonlyArray<[string, () => string]> = [
+    ["overview", () => renderToString(<OverviewPage />)],
+    ["sites", () => renderToString(<SitesPage />)],
+    ["leads", () => renderToString(<LeadsPage />)],
+    ["connections", () => renderToString(<ConnectionsPage />)],
+  ];
+
+  it.each(cases)("$1 names the gateway confirmation and stays blocked", (_name, render) => {
+    const html = render();
+    expect(html).toContain(`data-availability-code="blocked"`);
+    expect(html).toContain(AVAILABILITY_LABELS.blocked);
+    expect(html).toContain("kickoff §4.5");
+    expect(html).toContain(SESSION_PENDING_REASON);
+    expect(html).toContain("dispatches no engine read");
+  });
+
+  it("the leads route states the missing Marketing PII permission", () => {
+    const html = renderToString(<LeadsPage />);
+    expect(html).toContain("Marketing PII permission");
+    expect(html).toContain("does not exist in the confirmed capability mapping");
+  });
+});
