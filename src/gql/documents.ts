@@ -1,12 +1,12 @@
 /**
  * L1 — home of engine GraphQL read documents.
- *
  * (src/gql/engine-schema.graphql, engine commit
- * 1ba0d75be774a876e5b389c3c4c1284e084d2654, contract v0.5: adds
- * locales/measurement — translation policy versions, generated artifacts,
- * analytics connections and metrics snapshots; purely additive to v0.4).
- * Every document below is derived from a Query field of that snapshot and
- * is checked against the mirror by tests/gql-contract.test.ts. Phase 0/1
+ * e71d4dff79983fd7f4460a1ffa6fcd98eb1229dc, contract v0.6: adds
+ * improvement/operations reads — GEO observations, content insights,
+ * enhancement proposals and the site provisioning mappings; purely
+ * additive to v0.5). Every document below is derived from a Query field of
+ * that snapshot and is checked against the mirror by tests/gql-contract.test.ts.
+ * Phase 0/1
  * ships query documents only, and none of them is dispatched: the fetch
  * path lives in src/server and src/clients, and wiring a dispatch is a
  * later phase. The mutation dispatch ban holds by construction (no
@@ -446,6 +446,127 @@ export interface MetricsSnapshotList {
   metricsSnapshotList: MetricsSnapshot[] | null;
 }
 export type PingVars = Record<never, never>;
+export interface GEOObservation {
+  observationHash: string | null;
+  partitionKey: string | null;
+  observationUuid: string | null;
+  siteUuid: string | null;
+  queryCohort: string | null;
+  locale: string | null;
+  surface: string | null;
+  status: string | null;
+  observedAt: EngineDateTime | null;
+  citationRefs: string[] | null;
+  evidenceNotes: EngineJson | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface GEOObservationList {
+  pageSize: number | null;
+  pageNumber: number | null;
+  total: number | null;
+  geoObservationList: GEOObservation[] | null;
+}
+
+export interface ContentInsight {
+  partitionKey: string | null;
+  insightUuid: string | null;
+  siteUuid: string | null;
+  hypothesis: string | null;
+  baselineWindowStart: EngineDateTime | null;
+  baselineWindowEnd: EngineDateTime | null;
+  comparisonWindowStart: EngineDateTime | null;
+  comparisonWindowEnd: EngineDateTime | null;
+  baselineContentVersionUuid: string | null;
+  confounderNotes: EngineJson | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface ContentInsightList {
+  pageSize: number | null;
+  pageNumber: number | null;
+  total: number | null;
+  contentInsightList: ContentInsight[] | null;
+}
+
+export interface EnhancementProposal {
+  partitionKey: string | null;
+  proposalUuid: string | null;
+  siteUuid: string | null;
+  insightUuid: string | null;
+  baselineContentVersionUuid: string | null;
+  targetContentVersionUuid: string | null;
+  proposedText: string | null;
+  limitations: EngineJson | null;
+  status: string | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface EnhancementProposalList {
+  pageSize: number | null;
+  pageNumber: number | null;
+  total: number | null;
+  enhancementProposalList: EnhancementProposal[] | null;
+}
+
+export interface GithubRepository {
+  partitionKey: string | null;
+  repositoryUuid: string | null;
+  siteUuid: string | null;
+  repoOwner: string | null;
+  repoName: string | null;
+  mappingNotes: EngineJson | null;
+  duplicateWindowHours: number | null;
+  status: string | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface GithubRepositoryList {
+  pageSize: number | null;
+  pageNumber: number | null;
+  total: number | null;
+  githubRepositoryList: GithubRepository[] | null;
+}
+
+export interface DomainAssignment {
+  partitionKey: string | null;
+  assignmentUuid: string | null;
+  siteUuid: string | null;
+  domain: string | null;
+  provider: string | null;
+  mappingNotes: EngineJson | null;
+  duplicateWindowHours: number | null;
+  status: string | null;
+  revision: number | null;
+  createdBy: string | null;
+  createdAt: EngineDateTime | null;
+  updatedBy: string | null;
+  updatedAt: EngineDateTime | null;
+}
+
+export interface DomainAssignmentList {
+  pageSize: number | null;
+  pageNumber: number | null;
+  total: number | null;
+  domainAssignmentList: DomainAssignment[] | null;
+}
+
 export type PingResult = { ping: string | null };
 export const pingQuery: EngineReadDocument<PingVars, PingResult> = {
   name: "ping",
@@ -1161,6 +1282,193 @@ export const metricsSnapshotListQuery: EngineReadDocument<
   }
 }`,
 };
+export type GeoObservationsQueryVars = {
+  siteUuid?: string;
+  status?: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type GeoObservationsQueryResult = { geoObservationList: GEOObservationList | null };
+export const geoObservationListQuery: EngineReadDocument<
+  GeoObservationsQueryVars,
+  GeoObservationsQueryResult
+> = {
+  name: "geoObservationList",
+  document: `query GeoObservationListQuery($siteUuid: String, $status: String, $pageNumber: Int, $limit: Int) {
+  geoObservationList(siteUuid: $siteUuid, status: $status, pageNumber: $pageNumber, limit: $limit) {
+    pageSize
+    pageNumber
+    total
+    geoObservationList {
+      observationHash
+      partitionKey
+      observationUuid
+      siteUuid
+      queryCohort
+      locale
+      surface
+      status
+      observedAt
+      citationRefs
+      evidenceNotes
+      revision
+      createdBy
+      createdAt
+      updatedBy
+      updatedAt
+    }
+  }
+}`,
+};
+
+export type ContentInsightsQueryVars = {
+  siteUuid?: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type ContentInsightsQueryResult = { contentInsightList: ContentInsightList | null };
+export const contentInsightListQuery: EngineReadDocument<
+  ContentInsightsQueryVars,
+  ContentInsightsQueryResult
+> = {
+  name: "contentInsightList",
+  document: `query ContentInsightListQuery($siteUuid: String, $pageNumber: Int, $limit: Int) {
+  contentInsightList(siteUuid: $siteUuid, pageNumber: $pageNumber, limit: $limit) {
+    pageSize
+    pageNumber
+    total
+    contentInsightList {
+      partitionKey
+      insightUuid
+      siteUuid
+      hypothesis
+      baselineWindowStart
+      baselineWindowEnd
+      comparisonWindowStart
+      comparisonWindowEnd
+      baselineContentVersionUuid
+      confounderNotes
+      revision
+      createdBy
+      createdAt
+      updatedBy
+      updatedAt
+    }
+  }
+}`,
+};
+
+export type EnhancementProposalsQueryVars = {
+  siteUuid?: string;
+  status?: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type EnhancementProposalsQueryResult = {
+  enhancementProposalList: EnhancementProposalList | null;
+};
+export const enhancementProposalListQuery: EngineReadDocument<
+  EnhancementProposalsQueryVars,
+  EnhancementProposalsQueryResult
+> = {
+  name: "enhancementProposalList",
+  document: `query EnhancementProposalListQuery($siteUuid: String, $status: String, $pageNumber: Int, $limit: Int) {
+  enhancementProposalList(siteUuid: $siteUuid, status: $status, pageNumber: $pageNumber, limit: $limit) {
+    pageSize
+    pageNumber
+    total
+    enhancementProposalList {
+      partitionKey
+      proposalUuid
+      siteUuid
+      insightUuid
+      baselineContentVersionUuid
+      targetContentVersionUuid
+      proposedText
+      limitations
+      status
+      revision
+      createdBy
+      createdAt
+      updatedBy
+      updatedAt
+    }
+  }
+}`,
+};
+
+export type GithubRepositoriesQueryVars = {
+  siteUuid?: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type GithubRepositoriesQueryResult = { githubRepositoryList: GithubRepositoryList | null };
+export const githubRepositoryListQuery: EngineReadDocument<
+  GithubRepositoriesQueryVars,
+  GithubRepositoriesQueryResult
+> = {
+  name: "githubRepositoryList",
+  document: `query GithubRepositoryListQuery($siteUuid: String, $pageNumber: Int, $limit: Int) {
+  githubRepositoryList(siteUuid: $siteUuid, pageNumber: $pageNumber, limit: $limit) {
+    pageSize
+    pageNumber
+    total
+    githubRepositoryList {
+      partitionKey
+      repositoryUuid
+      siteUuid
+      repoOwner
+      repoName
+      mappingNotes
+      duplicateWindowHours
+      status
+      revision
+      createdBy
+      createdAt
+      updatedBy
+      updatedAt
+    }
+  }
+}`,
+};
+
+export type DomainAssignmentsQueryVars = {
+  siteUuid?: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type DomainAssignmentsQueryResult = {
+  domainAssignmentList: DomainAssignmentList | null;
+};
+export const domainAssignmentListQuery: EngineReadDocument<
+  DomainAssignmentsQueryVars,
+  DomainAssignmentsQueryResult
+> = {
+  name: "domainAssignmentList",
+  document: `query DomainAssignmentListQuery($siteUuid: String, $pageNumber: Int, $limit: Int) {
+  domainAssignmentList(siteUuid: $siteUuid, pageNumber: $pageNumber, limit: $limit) {
+    pageSize
+    pageNumber
+    total
+    domainAssignmentList {
+      partitionKey
+      assignmentUuid
+      siteUuid
+      domain
+      provider
+      mappingNotes
+      duplicateWindowHours
+      status
+      revision
+      createdBy
+      createdAt
+      updatedBy
+      updatedAt
+    }
+  }
+}`,
+};
+
 /** Query documents only; mutation documents are banned in the read phase. */
 export const readDocuments: ReadonlyArray<EngineReadDocument> = [
   pingQuery,
@@ -1184,4 +1492,9 @@ export const readDocuments: ReadonlyArray<EngineReadDocument> = [
   artifactListQuery,
   analyticsConnectionListQuery,
   metricsSnapshotListQuery,
+  geoObservationListQuery,
+  contentInsightListQuery,
+  enhancementProposalListQuery,
+  githubRepositoryListQuery,
+  domainAssignmentListQuery,
 ];

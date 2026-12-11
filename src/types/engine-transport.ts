@@ -1,8 +1,8 @@
 /**
  * L1 — the engine read transport seam. PENDING.
  *
- * The engine REST/GraphQL read surface is pinned (snapshot v0.5, engine
- * commit 1ba0d75, mirrored in src/gql/engine-schema.graphql), but no
+ * The engine REST/GraphQL read surface is pinned (snapshot v0.6, engine
+ * commit e71d4df, mirrored in src/gql/engine-schema.graphql), but no
  * dispatch transport is wired in this phase: the seam exists as a port and
  * dispatch design lands:
  *
@@ -59,6 +59,16 @@ import type {
   AnalyticsConnectionsQueryVars,
   MetricsSnapshotsQueryResult,
   MetricsSnapshotsQueryVars,
+  GeoObservationsQueryResult,
+  GeoObservationsQueryVars,
+  ContentInsightsQueryResult,
+  ContentInsightsQueryVars,
+  EnhancementProposalsQueryResult,
+  EnhancementProposalsQueryVars,
+  GithubRepositoriesQueryResult,
+  GithubRepositoriesQueryVars,
+  DomainAssignmentsQueryResult,
+  DomainAssignmentsQueryVars,
 } from "@/gql/documents";
 
 export const ENGINE_TRANSPORT_PENDING_REASON =
@@ -132,4 +142,19 @@ export interface EngineReadTransport {
   readMetricsSnapshotList(
     vars: MetricsSnapshotsQueryVars,
   ): Promise<TransportResult<MetricsSnapshotsQueryResult>>;
+  readGeoObservationList(
+    vars: GeoObservationsQueryVars,
+  ): Promise<TransportResult<GeoObservationsQueryResult>>;
+  readContentInsightList(
+    vars: ContentInsightsQueryVars,
+  ): Promise<TransportResult<ContentInsightsQueryResult>>;
+  readEnhancementProposalList(
+    vars: EnhancementProposalsQueryVars,
+  ): Promise<TransportResult<EnhancementProposalsQueryResult>>;
+  readGithubRepositoryList(
+    vars: GithubRepositoriesQueryVars,
+  ): Promise<TransportResult<GithubRepositoriesQueryResult>>;
+  readDomainAssignmentList(
+    vars: DomainAssignmentsQueryVars,
+  ): Promise<TransportResult<DomainAssignmentsQueryResult>>;
 }

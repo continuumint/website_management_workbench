@@ -151,6 +151,21 @@ describe("readSitesView availability mapping", () => {
       async readMetricsSnapshotList() {
         return inner.readMetricsSnapshotList();
       },
+      async readGeoObservationList() {
+        return inner.readGeoObservationList();
+      },
+      async readContentInsightList() {
+        return inner.readContentInsightList();
+      },
+      async readEnhancementProposalList() {
+        return inner.readEnhancementProposalList();
+      },
+      async readGithubRepositoryList() {
+        return inner.readGithubRepositoryList();
+      },
+      async readDomainAssignmentList() {
+        return inner.readDomainAssignmentList();
+      },
     };
     const result = await readSitesView({ scope, transport });
     expect(result.data?.site.origin).toBe("https://fictional.example");

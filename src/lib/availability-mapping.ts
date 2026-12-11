@@ -25,6 +25,7 @@ export const AVAILABILITY_SCREENS = [
   "release",
   "locales",
   "measurement",
+  "performance",
 ] as const;
 
 export type AvailabilityScreen = (typeof AVAILABILITY_SCREENS)[number];
@@ -220,6 +221,16 @@ export const SCREEN_AVAILABILITY_RULES: Record<AvailabilityScreen, ScreenAvailab
       "The authorized measurement read succeeded and returned no connections or snapshots.",
     "gateway-confirmation-pending":
       "Measurement reads wait on the Phase-0 gateway confirmations (kickoff §4.5 items 1-3).",
+  },
+  performance: {
+    "read-in-flight": "Reading GEO observations, content insights and enhancement proposals.",
+    "transport-unavailable": "The Website Engine did not answer the performance read.",
+    "engine-denied": "The Website Engine denied this principal on the performance read.",
+    "engine-failed": "The performance read failed; nothing is shown as empty.",
+    "authorized-read-empty":
+      "The authorized performance read succeeded and returned no observations, insights or proposals.",
+    "gateway-confirmation-pending":
+      "Performance reads wait on the Phase-0 gateway confirmations (kickoff §4.5 items 1-3).",
   },
 };
 

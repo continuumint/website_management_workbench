@@ -44,6 +44,16 @@ import type {
   AnalyticsConnectionsQueryResult,
   MetricsSnapshot,
   MetricsSnapshotsQueryResult,
+  GeoObservationsQueryResult,
+  ContentInsightsQueryResult,
+  EnhancementProposalsQueryResult,
+  GithubRepositoriesQueryResult,
+  DomainAssignmentsQueryResult,
+  GEOObservation,
+  ContentInsight,
+  EnhancementProposal,
+  GithubRepository,
+  DomainAssignment,
 } from "@/gql/documents";
 import type {
   EnginePayloadError,
@@ -84,6 +94,16 @@ export type FictionalEngineData = {
   analyticsConnectionsError?: EnginePayloadError | null;
   metricsSnapshots?: MetricsSnapshot[];
   metricsSnapshotsError?: EnginePayloadError | null;
+  geoObservations?: GEOObservation[];
+  geoObservationsError?: EnginePayloadError | null;
+  contentInsights?: ContentInsight[];
+  contentInsightsError?: EnginePayloadError | null;
+  enhancementProposals?: EnhancementProposal[];
+  enhancementProposalsError?: EnginePayloadError | null;
+  githubRepositories?: GithubRepository[];
+  domainAssignments?: DomainAssignment[];
+  githubRepositoriesError?: EnginePayloadError | null;
+  domainAssignmentsError?: EnginePayloadError | null;
 };
 
 function result<R>(
@@ -117,6 +137,21 @@ export class ThrowingEngineTransport implements EngineReadTransport {
     throw new Error("Fictional transport offline: no network path exists in tests.");
   }
   async readMetricsSnapshotList(): Promise<never> {
+    throw new Error("Fictional transport offline: no network path exists in tests.");
+  }
+  async readGeoObservationList(): Promise<never> {
+    throw new Error("Fictional transport offline: no network path exists in tests.");
+  }
+  async readContentInsightList(): Promise<never> {
+    throw new Error("Fictional transport offline: no network path exists in tests.");
+  }
+  async readEnhancementProposalList(): Promise<never> {
+    throw new Error("Fictional transport offline: no network path exists in tests.");
+  }
+  async readGithubRepositoryList(): Promise<never> {
+    throw new Error("Fictional transport offline: no network path exists in tests.");
+  }
+  async readDomainAssignmentList(): Promise<never> {
     throw new Error("Fictional transport offline: no network path exists in tests.");
   }
   async readSiteReadiness(): Promise<never> {
@@ -352,6 +387,56 @@ export class FixtureEngineTransport implements EngineReadTransport {
         ? null
         : { metricsSnapshotList: { ...frameMembers(rows.length), metricsSnapshotList: rows } },
       this.data.metricsSnapshotsError,
+    );
+  }
+  async readGeoObservationList(): Promise<TransportResult<GeoObservationsQueryResult>> {
+    const rows = this.data.geoObservations;
+    return result(
+      rows === undefined
+        ? null
+        : { geoObservationList: { ...frameMembers(rows.length), geoObservationList: rows } },
+      this.data.geoObservationsError,
+    );
+  }
+  async readContentInsightList(): Promise<TransportResult<ContentInsightsQueryResult>> {
+    const rows = this.data.contentInsights;
+    return result(
+      rows === undefined
+        ? null
+        : { contentInsightList: { ...frameMembers(rows.length), contentInsightList: rows } },
+      this.data.contentInsightsError,
+    );
+  }
+  async readEnhancementProposalList(): Promise<TransportResult<EnhancementProposalsQueryResult>> {
+    const rows = this.data.enhancementProposals;
+    return result(
+      rows === undefined
+        ? null
+        : {
+            enhancementProposalList: {
+              ...frameMembers(rows.length),
+              enhancementProposalList: rows,
+            },
+          },
+      this.data.enhancementProposalsError,
+    );
+  }
+  async readGithubRepositoryList(): Promise<TransportResult<GithubRepositoriesQueryResult>> {
+    const rows = this.data.githubRepositories;
+    return result(
+      rows === undefined
+        ? null
+        : { githubRepositoryList: { ...frameMembers(rows.length), githubRepositoryList: rows } },
+      this.data.githubRepositoriesError,
+    );
+  }
+  async readDomainAssignmentList(): Promise<TransportResult<DomainAssignmentsQueryResult>> {
+    const rows = this.data.domainAssignments;
+    return result(
+      rows === undefined
+        ? null
+        : { domainAssignmentList: { ...frameMembers(rows.length), domainAssignmentList: rows } },
+      this.data.domainAssignmentsError,
     );
   }
 }
@@ -850,5 +935,87 @@ export const FICTIONAL_METRICS_SNAPSHOTS: MetricsSnapshot[] = [
     createdAt: "2026-12-09T00:35:00Z",
     updatedBy: "engine-fixture",
     updatedAt: "2026-12-09T00:35:00Z",
+  },
+];
+
+export const FICTIONAL_GEO_OBSERVATIONS: GEOObservation[] = [
+  {
+    partitionKey: "partition-fictional",
+    observationHash: "sha256-fictional-observation-0001",
+    observationUuid: "observation-fictional-0001",
+    siteUuid: "site-fictional-0001",
+    queryCohort: "fictional-cohort-maintenance",
+    locale: "en",
+    surface: "help-center",
+    status: "unavailable",
+    observedAt: "2026-12-09T12:00:00Z",
+    citationRefs: [],
+    evidenceNotes: null,
+    revision: 1,
+    createdBy: "engine-fixture",
+    createdAt: "2026-12-09T12:05:00Z",
+    updatedBy: "engine-fixture",
+    updatedAt: "2026-12-09T12:05:00Z",
+  },
+  {
+    partitionKey: "partition-fictional",
+    observationHash: "sha256-fictional-observation-0002",
+    observationUuid: "observation-fictional-0002",
+    siteUuid: "site-fictional-0001",
+    queryCohort: "fictional-cohort-pricing",
+    locale: "de",
+    surface: "pricing-page",
+    status: "cited",
+    observedAt: "2026-12-09T13:00:00Z",
+    citationRefs: ["citation-fictional-0001"],
+    evidenceNotes: JSON.stringify({ note: "fictional observation evidence" }),
+    revision: 1,
+    createdBy: "engine-fixture",
+    createdAt: "2026-12-09T13:05:00Z",
+    updatedBy: "engine-fixture",
+    updatedAt: "2026-12-09T13:05:00Z",
+  },
+];
+
+export const FICTIONAL_CONTENT_INSIGHTS: ContentInsight[] = [
+  {
+    partitionKey: "partition-fictional",
+    insightUuid: "insight-fictional-0001",
+    siteUuid: "site-fictional-0001",
+    hypothesis: "Fictional hypothesis: maintenance-window coverage shifts the cited answer mix",
+    baselineWindowStart: "2026-11-25T00:00:00Z",
+    baselineWindowEnd: "2026-12-02T00:00:00Z",
+    comparisonWindowStart: "2026-12-02T00:00:00Z",
+    comparisonWindowEnd: "2026-12-09T00:00:00Z",
+    baselineContentVersionUuid: "version-fictional-0004",
+    confounderNotes: JSON.stringify({
+      fictional: true,
+      paid: "fictional paid campaign ran in the comparison window",
+      social: "fictional social ref spike is not attributable to page content",
+    }),
+    revision: 2,
+    createdBy: "engine-fixture",
+    createdAt: "2026-12-09T14:00:00Z",
+    updatedBy: "engine-fixture",
+    updatedAt: "2026-12-09T14:05:00Z",
+  },
+];
+
+export const FICTIONAL_ENHANCEMENT_PROPOSALS: EnhancementProposal[] = [
+  {
+    partitionKey: "partition-fictional",
+    proposalUuid: "proposal-fictional-0001",
+    siteUuid: "site-fictional-0001",
+    insightUuid: "insight-fictional-0001",
+    baselineContentVersionUuid: "version-fictional-0004",
+    targetContentVersionUuid: null,
+    proposedText: "Fictional proposed text: surface the maintenance window on the help page",
+    limitations: JSON.stringify({ fictional: true, note: "fictional limitation" }),
+    status: "draft",
+    revision: 1,
+    createdBy: "agent-fictional",
+    createdAt: "2026-12-09T15:00:00Z",
+    updatedBy: "agent-fictional",
+    updatedAt: "2026-12-09T15:00:00Z",
   },
 ];
