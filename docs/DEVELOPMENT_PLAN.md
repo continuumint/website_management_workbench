@@ -1,6 +1,6 @@
 # Website Management Workbench — Development Plan
 
-**Status:** Planning only; no UI implementation or deployment delivered.  
+**Status (updated December 11, 2026):** Foundation (W-00) and the read-path screens of W-01/W-03/W-04/W-05/W-06/W-07 are code-complete behind a pending session: every operator route renders the explicit gateway-confirmation-pending state and dispatches no request, because ANALYSIS_AND_KICKOFF §4.5's seven gateway confirmations are still unresolved. W-02 ads screens are deferred; the Marketing surface is absent from the pinned engine contract snapshot. Sign-in, live sessions, live Marketing intake, A2A and any authorized read are not delivered. Per-package state is appended to the §11 table; the runbook and confirmation checklist are [GATEWAY_CONFIRMATION_CHECKLIST.md](./GATEWAY_CONFIRMATION_CHECKLIST.md). The original planning text below is unchanged.
 **Version:** 1.0 · **Date:** December 10, 2026  
 **Project:** `C:\Users\bibo7\gitrepo\continuumint\website_management_workbench`
 
@@ -252,16 +252,18 @@ Display content and human decisions separately from agent suggestions. Keep revi
 
 All packages are **not started**. Backend and provider readiness gate controls independently.
 
-| Package | System phase | Deliverables | Done when |
-|---|---|---|---|
-| W-00 Foundation | 0–1 | Layers, typed clients, sign-in/session, scope selection, availability states | Token isolation, CSRF/origin and tenant tests pass |
-| W-01 Lead pilot | 1 | Assistant setup, connection capability/readiness, inbox/detail and health | Real authorized local receipt visible; PII denied correctly; no CRM controls |
-| W-02 Ads | 2 | Marketing-owned account/draft/review/report views | Provider/account gates visible and exact-draft decisions tested |
-| W-03 Content/review | 3 | Drafts, imports, source/version diffs and approval queue | Stale versions and service principals cannot decide |
-| W-04 Releases | 4 | Manifest/checks/target review, deployment evidence and recovery | Verified deployment distinct from dispatch; uncertainty handled |
-| W-05 Locales/cutover | 5–6 | Coverage, stale translations, RTL and migration reconciliation | Required locales block correctly and cutover evidence reviewable |
-| W-06 Performance/ops | 7 | Source-specific analytics/GEO, proposals, monitoring, agent relay and paused schedules | No fake zeros, no chat decisions, task ownership and provenance pass |
-| W-07 Social | 8 | Three platform previews, account-bound decisions, schedule/results/recovery | Exact-version invalidation and partial/unknown outcomes pass |
+Update after the read-path implementation wave (December 11, 2026): the columns below were appended; the original planning text of this section is unchanged. "Code-complete" means typecheck, lint, vitest (19 files, 160 tests) and production build pass, with the transport seam and session deliberately unwired pending §4.5 gateway confirmations.
+
+| Package | System phase | Deliverables | Done when | Delivered state (2026-12-11) | Evidence pointer |
+|---|---|---|---|---|---|
+| W-00 Foundation | 0–1 | Layers, typed clients, sign-in/session, scope selection, availability states | Token isolation, CSRF/origin and tenant tests pass | Foundation code-complete: layers, lint zones, document pipeline, scope resolver, nine-state kit, pending session seam. Cookie-model decision, sign-in and session wiring still blocked by §4.5 items 1–4 | `src/server/session.ts`, `src/types/gateway.ts`, `src/server/gateway-scope.ts`, `src/clients/gateway.ts`, `src/lib/availability-mapping.ts`, `src/components/kit/availability-state.tsx`, `src/gql/contract.ts`, `tests/lint-zones.test.ts`; `src/app/states` demonstrator |
+| W-01 Lead pilot | 1 | Assistant setup, connection capability/readiness, inbox/detail and health | Real authorized local receipt visible; PII denied correctly; no CRM controls | Read-path screens code-complete behind a pending session; no CRM controls by contract. Live receipt, UAT cross-service acceptance and the PII-permission mapping (§4.5 item 2) not delivered | `src/features/sites/read.ts`, `src/features/assistant/`, `src/features/connections/read.ts`, `src/features/leads/`, `src/app/(operator)/{overview,sites,connections,leads}` |
+| W-02 Ads | 2 | Marketing-owned account/draft/review/report views | Provider/account gates visible and exact-draft decisions tested | Deferred; no ads feature or route exists. The Marketing surface is absent from the pinned contract snapshot (v0.7) and the provider gates remain Phase-2 remediations in the Marketing Engine project | none; plan §8.1 and kickoff §9 remain the spec |
+| W-03 Content/review | 3 | Drafts, imports, source/version diffs and approval queue | Stale versions and service principals cannot decide | Read-path screens code-complete behind a pending session from the published contract; decision flow rendered as prose, no mutation dispatch | `src/features/content/`, `src/app/(operator)/content` |
+| W-04 Releases | 4 | Manifest/checks/target review, deployment evidence and recovery | Verified deployment distinct from dispatch; uncertainty handled | Read-path screens code-complete behind a pending session; manifest/check/deploy facts render as recorded reads only | `src/features/release/`, `src/app/(operator)/release` |
+| W-05 Locales/cutover | 5–6 | Coverage, stale translations, RTL and migration reconciliation | Required locales block correctly and cutover evidence reviewable | Read-path screens code-complete behind a pending session; RTL and localized disclosure rendering not yet exercised | `src/features/locales/`, `src/app/(operator)/locales` |
+| W-06 Performance/ops | 7 | Source-specific analytics/GEO, proposals, monitoring, agent relay and paused schedules | No fake zeros, no chat decisions, task ownership and provenance pass | Performance and measurement read-path screens code-complete behind a pending session. Monitoring/agent/schedules surfaces, operator chat and the A2A relay runtime are NOT delivered | `src/features/performance/`, `src/features/measurement/`, `src/app/(operator)/{performance,measurement}` |
+| W-07 Social | 8 | Three platform previews, account-bound decisions, schedule/results/recovery | Exact-version invalidation and partial/unknown outcomes pass | Read-path previews code-complete on contract v0.7 (engine commit b88d40db9d994c6427bbbb03b6e9afcf86665cfa) behind a pending session; publishing rendered as prose, no live platform calls | `src/features/social/`, `src/app/(operator)/social` |
 
 ## 12. Validation and implementation handoff
 
