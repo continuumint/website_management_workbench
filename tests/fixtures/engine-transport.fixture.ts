@@ -46,6 +46,8 @@ import type {
   MetricsSnapshotsQueryResult,
   GeoObservationsQueryResult,
   ContentInsightsQueryResult,
+  InsightEvidenceForInsightQueryResult,
+  InsightEvidence,
   EnhancementProposalsQueryResult,
   GithubRepositoriesQueryResult,
   DomainAssignmentsQueryResult,
@@ -106,6 +108,8 @@ export type FictionalEngineData = {
   geoObservationsError?: EnginePayloadError | null;
   contentInsights?: ContentInsight[];
   contentInsightsError?: EnginePayloadError | null;
+  insightEvidenceRows?: InsightEvidence[];
+  insightEvidenceError?: EnginePayloadError | null;
   enhancementProposals?: EnhancementProposal[];
   enhancementProposalsError?: EnginePayloadError | null;
   githubRepositories?: GithubRepository[];
@@ -159,6 +163,9 @@ export class ThrowingEngineTransport implements EngineReadTransport {
     throw new Error("Fictional transport offline: no network path exists in tests.");
   }
   async readContentInsightList(): Promise<never> {
+    throw new Error("Fictional transport offline: no network path exists in tests.");
+  }
+  async readInsightEvidenceForInsight(): Promise<never> {
     throw new Error("Fictional transport offline: no network path exists in tests.");
   }
   async readEnhancementProposalList(): Promise<never> {
@@ -433,6 +440,15 @@ export class FixtureEngineTransport implements EngineReadTransport {
         ? null
         : { contentInsightList: { ...frameMembers(rows.length), contentInsightList: rows } },
       this.data.contentInsightsError,
+    );
+  }
+  async readInsightEvidenceForInsight(): Promise<TransportResult<InsightEvidenceForInsightQueryResult>> {
+    const rows = this.data.insightEvidenceRows;
+    return result(
+      rows === undefined
+        ? null
+        : { insightEvidenceForInsight: rows },
+      this.data.insightEvidenceError,
     );
   }
   async readEnhancementProposalList(): Promise<TransportResult<EnhancementProposalsQueryResult>> {
@@ -1077,6 +1093,21 @@ export const FICTIONAL_CONTENT_INSIGHTS: ContentInsight[] = [
     createdAt: "2026-12-09T14:00:00Z",
     updatedBy: "engine-fixture",
     updatedAt: "2026-12-09T14:05:00Z",
+  },
+];
+
+export const FICTIONAL_INSIGHT_EVIDENCE: InsightEvidence[] = [
+  {
+    partitionKey: "partition-fictional",
+    insightUuid: "insight-fictional-0001",
+    evidenceType: "metrics_snapshot",
+    evidenceUuid: "snapshot-fictional-0001",
+  },
+  {
+    partitionKey: "partition-fictional",
+    insightUuid: "insight-fictional-0001",
+    evidenceType: "geo_observation",
+    evidenceUuid: "observation-fictional-0001",
   },
 ];
 
