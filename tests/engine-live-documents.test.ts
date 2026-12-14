@@ -42,6 +42,8 @@ import {
   leadHandoffQuery,
   marketingConnectionsBySiteQuery,
   metricsSnapshotListQuery,
+  insightEvidenceForInsightQuery,
+  InsightEvidenceForInsightQueryResult,
   pingQuery,
   readDocuments,
   releaseItemsByManifestQuery,
@@ -292,6 +294,13 @@ const plan = {
     envelopeKeys: shapeOf<NonNullable<ContentInsightsQueryResult["contentInsightList"]>>({ pageSize: true, pageNumber: true, total: true, contentInsightList: true }),
     elementKeys: shapeOf<NonNullable<NonNullable<ContentInsightsQueryResult["contentInsightList"]>["contentInsightList"]>[number]>({ partitionKey: true, insightUuid: true, siteUuid: true, hypothesis: true, baselineWindowStart: true, baselineWindowEnd: true, comparisonWindowStart: true, comparisonWindowEnd: true, baselineContentVersionUuid: true, confounderNotes: true, revision: true, createdBy: true, createdAt: true, updatedBy: true, updatedAt: true }),
   } satisfies PlanOf<typeof contentInsightListQuery>,
+  insightEvidenceForInsightQuery: {
+    doc: insightEvidenceForInsightQuery,
+    vars: { insightUuid: "probe-insight" },
+    dataKeys: shapeOf<InsightEvidenceForInsightQueryResult>({ insightEvidenceForInsight: true }),
+    envelopeKeys: null,
+    elementKeys: shapeOf<NonNullable<NonNullable<InsightEvidenceForInsightQueryResult["insightEvidenceForInsight"]>>[number]>({ partitionKey: true, insightUuid: true, evidenceType: true, evidenceUuid: true }),
+  } satisfies PlanOf<typeof insightEvidenceForInsightQuery>,
   enhancementProposalListQuery: {
     doc: enhancementProposalListQuery,
     vars: {  },

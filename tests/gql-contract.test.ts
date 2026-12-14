@@ -31,10 +31,9 @@ describe("engine document contract", () => {
       ).not.toThrow(entry.name);
     }
   });
-  it("mirrors the frozen snapshot byte for byte after the pin header", () => {
-    const snapshotBody = snapshot.split("\n").slice(8).join("\n");
-    expect(createHash("sha256").update(snapshotBody).digest("hex")).toBe(
-      "b045740117bdbe8aba8fd296cb8bd4ef513dce539405876138c6b22313427fcc",
+  it("mirrors the frozen engine snapshot byte for byte", () => {
+    expect(createHash("sha256").update(snapshot).digest("hex")).toBe(
+      "b8c9f4c1e917dd3d17bc74600a74d24bebeaa1c0740bed43b24d8c339155975b",
     );
   });
 });

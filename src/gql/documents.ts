@@ -1467,6 +1467,38 @@ export const contentInsightListQuery: EngineReadDocument<
 }`,
 };
 
+export interface InsightEvidence {
+  partitionKey: string | null;
+  insightUuid: string | null;
+  /** Engine-recorded kind: "metrics_snapshot" or "geo_observation". */
+  evidenceType: string | null;
+  /** Uuid of the referenced metrics_snapshot or geo_observation row. */
+  evidenceUuid: string | null;
+}
+
+export type InsightEvidenceForInsightQueryVars = {
+  insightUuid: string;
+  pageNumber?: number;
+  limit?: number;
+};
+export type InsightEvidenceForInsightQueryResult = {
+  insightEvidenceForInsight: InsightEvidence[] | null;
+};
+export const insightEvidenceForInsightQuery: EngineReadDocument<
+  InsightEvidenceForInsightQueryVars,
+  InsightEvidenceForInsightQueryResult
+> = {
+  name: "insightEvidenceForInsight",
+  document: `query InsightEvidenceForInsightQuery($insightUuid: ID!, $pageNumber: Int, $limit: Int) {
+  insightEvidenceForInsight(insightUuid: $insightUuid, pageNumber: $pageNumber, limit: $limit) {
+    partitionKey
+    insightUuid
+    evidenceType
+    evidenceUuid
+  }
+}`,
+};
+
 export type EnhancementProposalsQueryVars = {
   siteUuid?: string;
   status?: string;
@@ -1767,6 +1799,7 @@ export const readDocuments: ReadonlyArray<EngineReadDocument> = [
   metricsSnapshotListQuery,
   geoObservationListQuery,
   contentInsightListQuery,
+  insightEvidenceForInsightQuery,
   enhancementProposalListQuery,
   githubRepositoryListQuery,
   domainAssignmentListQuery,

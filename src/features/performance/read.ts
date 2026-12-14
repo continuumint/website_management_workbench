@@ -48,6 +48,11 @@ export type InsightWindowView = {
   label: string | null;
 };
 
+export type InsightEvidenceRowView = {
+  evidenceType: string | null;
+  evidenceUuid: string | null;
+};
+
 export type ContentInsightRowView = {
   insightUuid: string | null;
   hypothesis: string | null;
@@ -55,6 +60,7 @@ export type ContentInsightRowView = {
   comparison: InsightWindowView;
   baselineContentVersionUuid: string | null;
   confounderNotes: { recorded: boolean; raw: string | null };
+  evidence: ReadonlyArray<InsightEvidenceRowView> | null;
   updatedAt: string | null;
 };
 
@@ -112,7 +118,10 @@ export function observationViewFor(row: GEOObservation): GeoObservationRowView {
   };
 }
 
-export function insightViewFor(row: ContentInsight): ContentInsightRowView {
+export function insightViewFor(
+  row: ContentInsight,
+  evidence: ReadonlyArray<InsightEvidenceRowView> | null = null,
+): ContentInsightRowView {
   return {
     insightUuid: row.insightUuid,
     hypothesis: row.hypothesis,
@@ -120,6 +129,7 @@ export function insightViewFor(row: ContentInsight): ContentInsightRowView {
     comparison: insightWindowFor(row.comparisonWindowStart, row.comparisonWindowEnd),
     baselineContentVersionUuid: row.baselineContentVersionUuid,
     confounderNotes: recordedJson(row.confounderNotes),
+    evidence,
     updatedAt: row.updatedAt,
   };
 }
@@ -156,6 +166,39 @@ export async function readPerformanceView(input: {
   const proposalsOutcome = await readEngineOperation(() =>
     input.transport.readEnhancementProposalList({ siteUuid: input.scope.siteUuid }),
   );
+  const insightUuids =
+    insightsOutcome.status === "content"
+      ? (insightsOutcome.data.contentInsightList?.contentInsightList ?? [])
+          .map((row) => row.insightUuid)
+          .filter((value): value is string => typeof value === "string" && value.length > 0)
+      : [];
+  const evidenceByInsight = new Map<string, ReadonlyArray<InsightEvidenceRowView> | null>();
+  if (insightUuids.length > 0) {
+    const evidenceOutcomes = await Promise.all(
+      insightUuids.map((insightUuid) =>
+        readEngineOperation(() =>
+          input.transport.readInsightEvidenceForInsight({ insightUuid }),
+        ),
+      ),
+    );
+    for (let i = 0; i < insightUuids.length; i += 1) {
+      const outcome = evidenceOutcomes[i];
+      const insightUuid = insightUuids[i];
+      if (insightUuid === undefined) continue;
+      if (outcome === undefined || outcome.status !== "content") {
+        evidenceByInsight.set(insightUuid, null);
+        continue;
+      }
+      const rows = outcome.data.insightEvidenceForInsight ?? [];
+      evidenceByInsight.set(
+        insightUuid,
+        rows.map((row) => ({
+          evidenceType: row.evidenceType,
+          evidenceUuid: row.evidenceUuid,
+        })),
+      );
+    }
+  }
 
   const observationRows =
     observationsOutcome.status === "content"
@@ -190,7 +233,17 @@ export async function readPerformanceView(input: {
   const insights =
     insightRows === null
       ? null
-      : { rows: insightRows.map(insightViewFor), returnedRows: insightRows.length };
+      : {
+          rows: insightRows.map((row) => {
+            const uuid = row.insightUuid;
+            const evidence =
+              uuid !== null && uuid !== undefined && evidenceByInsight.has(uuid)
+                ? evidenceByInsight.get(uuid) ?? null
+                : null;
+            return insightViewFor(row, evidence === undefined ? null : evidence);
+          }),
+          returnedRows: insightRows.length,
+        };
   const proposals =
     proposalRows === null
       ? null

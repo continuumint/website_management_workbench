@@ -63,6 +63,8 @@ import type {
   GeoObservationsQueryVars,
   ContentInsightsQueryResult,
   ContentInsightsQueryVars,
+  InsightEvidenceForInsightQueryResult,
+  InsightEvidenceForInsightQueryVars,
   EnhancementProposalsQueryResult,
   EnhancementProposalsQueryVars,
   GithubRepositoriesQueryResult,
@@ -156,6 +158,9 @@ export interface EngineReadTransport {
   readContentInsightList(
     vars: ContentInsightsQueryVars,
   ): Promise<TransportResult<ContentInsightsQueryResult>>;
+  readInsightEvidenceForInsight(
+    vars: InsightEvidenceForInsightQueryVars,
+  ): Promise<TransportResult<InsightEvidenceForInsightQueryResult>>;
   readEnhancementProposalList(
     vars: EnhancementProposalsQueryVars,
   ): Promise<TransportResult<EnhancementProposalsQueryResult>>;

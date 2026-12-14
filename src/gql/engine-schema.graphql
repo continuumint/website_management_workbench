@@ -1,11 +1,3 @@
-# Mirror of website_management_engine/schema_snapshot.graphql.
-# Engine contract commit b88d40db9d994c6427bbbb03b6e9afcf86665cfa (v0.7:
-# adds the social surface - post drafts with frozen versions carrying the
-# platform-bound post hash, per-destination publications with append-only
-# observations and reconciliation; purely additive to v0.6), snapshot
-# SHA-256 b045740117bdbe8aba8fd296cb8bd4ef513dce539405876138c6b22313427fcc.
-# Do not edit by hand. Re-mirror after an engine commit; the contract test
-# fails when a document references a field or argument the snapshot does not declare.
 # website_management_engine GraphQL schema snapshot (S0-2)
 # Frozen phase 0-1 contract surface:
 #   mutations: createTenant, createSite, putAssistantConfigVersion,
@@ -718,6 +710,25 @@ type SocialPublicationListType {
   socialPublicationList: [SocialPublicationType]
 }
 
+"""
+Insight evidence join row (E-08, phase 7, read surface v0.8).
+
+The join table carries the multi-source evidence support recorded
+at ``createContentInsight`` time: every insight is supported by
+many MetricsSnapshot rows AND many GEOObservation rows (the single
+FK cannot span two parents, so the explicit join stores the
+``evidence_type`` and the referenced uuid verbatim). The resolver
+runs through the standard tenant-scoped session; RLS on
+``wme_insight_evidence`` (installed in migration 0006) ensures a
+foreign-partition ``insightUuid`` returns no rows.
+"""
+type InsightEvidenceType {
+  partitionKey: String
+  insightUuid: String
+  evidenceType: String
+  evidenceUuid: String
+}
+
 type Query {
   ping: String
   siteReadiness(siteId: ID!): SiteReadinessType
@@ -745,6 +756,7 @@ type Query {
   enhancementProposalList(siteUuid: String, status: String, pageNumber: Int, limit: Int): EnhancementProposalListType
   githubRepositoryList(siteUuid: String, pageNumber: Int, limit: Int): GithubRepositoryListType
   domainAssignmentList(siteUuid: String, pageNumber: Int, limit: Int): DomainAssignmentListType
+  insightEvidenceForInsight(insightUuid: ID!, pageNumber: Int, limit: Int): [InsightEvidenceType]
   socialPostDraftsBySite(siteUuid: String, pageNumber: Int, limit: Int): SocialPostDraftListType
   socialPostVersionsByDraft(draftUuid: ID!, pageNumber: Int, limit: Int): SocialPostVersionListType
   socialPublicationsByVersion(versionUuid: ID!, pageNumber: Int, limit: Int): SocialPublicationListType

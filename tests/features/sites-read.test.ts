@@ -178,6 +178,9 @@ describe("readSitesView availability mapping", () => {
       async readSocialAccounts() {
         return inner.readSocialAccounts();
       },
+      async readInsightEvidenceForInsight() {
+        return inner.readInsightEvidenceForInsight();
+      },
     };
     const result = await readSitesView({ scope, transport });
     expect(result.data?.site.origin).toBe("https://fictional.example");

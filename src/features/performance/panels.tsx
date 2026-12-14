@@ -92,7 +92,18 @@ export function ContentInsightsPanel({ view }: { view: ContentInsightsView }) {
               <td>{row.hypothesis ?? "not recorded"}</td>
               <td>{row.baseline.label ?? "not recorded"}</td>
               <td>{row.comparison.label ?? "not recorded"}</td>
-              <td>{EVIDENCE_LINEAGE_LABEL}</td>
+              <td>
+                {row.evidence === null
+                  ? "no evidence rows recorded"
+                  : row.evidence.length === 0
+                    ? "no evidence rows recorded"
+                    : row.evidence
+                        .map(
+                          (evidence) =>
+                            `${evidence.evidenceType ?? "unknown kind"} — ${evidence.evidenceUuid ?? "unknown uuid"}`,
+                        )
+                        .join("; ")}
+              </td>
               <td>
                 {row.confounderNotes.recorded
                   ? row.confounderNotes.raw

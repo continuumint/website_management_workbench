@@ -108,12 +108,24 @@ describe("E-ANA-01 insight rendering", () => {
     expect(html).toContain("fictional social ref spike");
   });
 
-  it("derives no evidence count: the lineage column states the contract boundary", () => {
-    const html = renderToString(
+  it("renders evidence rows verbatim when the join read returns them; renders no evidence rows recorded otherwise; never derives a count", () => {
+    const noEvidenceHtml = renderToString(
       <ContentInsightsPanel view={{ rows: [insight], returnedRows: 1 }} />,
     );
-    expect(html).toContain("not exposed by the contract read");
-    expect(html).not.toMatch(/evidence count[: ]\s*\d/);
+    expect(noEvidenceHtml).toContain("no evidence rows recorded");
+    expect(noEvidenceHtml).not.toMatch(/evidence count[: ]\s*\d/);
+    const withEvidence = insightViewFor(FICTIONAL_CONTENT_INSIGHTS[0]!, [
+      { evidenceType: "metrics_snapshot", evidenceUuid: "ms-fictional-0001" },
+      { evidenceType: "geo_observation", evidenceUuid: "geo-fictional-0001" },
+    ]);
+    const withEvidenceHtml = renderToString(
+      <ContentInsightsPanel view={{ rows: [withEvidence], returnedRows: 1 }} />,
+    );
+    expect(withEvidenceHtml).toContain("metrics_snapshot");
+    expect(withEvidenceHtml).toContain("ms-fictional-0001");
+    expect(withEvidenceHtml).toContain("geo_observation");
+    expect(withEvidenceHtml).toContain("geo-fictional-0001");
+    expect(withEvidenceHtml).not.toMatch(/evidence count[: ]\s*\d/);
   });
 
   it("renders a partial window as not recorded, never as zero", () => {
