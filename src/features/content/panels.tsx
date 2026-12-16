@@ -1,3 +1,5 @@
+import { Panel } from "@/components/kit/panel";
+import { RecordTable, type RecordColumn } from "@/components/kit/record-table";
 import {
   type DecisionQueueView,
   type DocumentListView,
@@ -11,114 +13,102 @@ import {
  * dispatches anything; the phase-3 decision surface will hang off these
  * reads.
  */
+
+const DOCUMENT_COLUMNS: ReadonlyArray<RecordColumn> = [
+  { key: "document", header: "Document" },
+  { key: "type", header: "Type" },
+  { key: "slug", header: "Slug" },
+  { key: "revision", header: "Revision" },
+];
+
+const VERSION_COLUMNS: ReadonlyArray<RecordColumn> = [
+  { key: "version", header: "Version" },
+  { key: "locale", header: "Locale" },
+  { key: "hash", header: "Content hash" },
+  { key: "source", header: "Source" },
+];
+
+const DECISION_COLUMNS: ReadonlyArray<RecordColumn> = [
+  { key: "subject", header: "Subject" },
+  { key: "hash", header: "Subject hash" },
+  { key: "status", header: "Status" },
+  { key: "requestedBy", header: "Requested by" },
+];
+
 export function ContentDocumentPanel({ view }: { view: DocumentListView }) {
   const caption = `${view.returnedRows} document${view.returnedRows === 1 ? "" : "s"} returned by the authorized read.`;
   return (
-    <section
-      className="rounded-lg border border-border bg-surface-raised p-card"
-      data-testid="content-documents"
-    >
-      <table className="text-body text-fg">
-        <caption className="text-meta text-fg-muted">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Document</th>
-            <th scope="col">Type</th>
-            <th scope="col">Slug</th>
-            <th scope="col">Revision</th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.rows.map((row, index) => (
-            <tr key={row.documentUuid ?? `row-${String(index)}`}>
-              <td>{row.title ?? "not recorded"}</td>
-              <td>{row.documentType ?? "not recorded"}</td>
-              <td>{row.slug ?? "not recorded"}</td>
-              <td>{row.revision ?? "not recorded"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+    <div data-testid="content-documents">
+      <Panel title="Content documents">
+        <RecordTable
+          caption={caption}
+          columns={DOCUMENT_COLUMNS}
+          rows={view.rows.map((row, index) => ({
+            id: row.documentUuid ?? `row-${String(index)}`,
+            cells: {
+              document: row.title,
+              type: row.documentType,
+              slug: row.slug,
+              revision: row.revision,
+            },
+          }))}
+        />
+      </Panel>
+    </div>
   );
 }
 
 export function ContentVersionLineagePanel({ view }: { view: VersionLineageView }) {
   const caption = `${view.returnedRows} version${view.returnedRows === 1 ? "" : "s"} in the lineage of document ${view.documentUuid}.`;
   return (
-    <section
-      className="rounded-lg border border-border bg-surface-raised p-card"
-      data-testid="content-version-lineage"
-    >
-      <table className="text-body text-fg">
-        <caption className="text-meta text-fg-muted">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Version</th>
-            <th scope="col">Locale</th>
-            <th scope="col">Content hash</th>
-            <th scope="col">Source</th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.rows.map((row, index) => (
-            <tr key={row.versionUuid ?? `row-${String(index)}`}>
-              <td>{row.versionNo ?? "not recorded"}</td>
-              <td>{row.locale ?? "not recorded"}</td>
-              <td>{row.contentHash ?? "not recorded"}</td>
-              <td>
-                {`${row.sourceType ?? "not recorded"} / ${row.sourceRef ?? "not recorded"}`}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+    <div data-testid="content-version-lineage">
+      <Panel title="Version lineage">
+        <RecordTable
+          caption={caption}
+          columns={VERSION_COLUMNS}
+          rows={view.rows.map((row, index) => ({
+            id: row.versionUuid ?? `row-${String(index)}`,
+            cells: {
+              version: row.versionNo,
+              locale: row.locale,
+              hash: row.contentHash,
+              source: `${row.sourceType ?? "not recorded"} / ${row.sourceRef ?? "not recorded"}`,
+            },
+          }))}
+        />
+      </Panel>
+    </div>
   );
 }
 
 export function ContentDecisionQueuePanel({ view }: { view: DecisionQueueView }) {
   const caption = `${view.returnedRows} request${view.returnedRows === 1 ? "" : "s"} in the decision queue.`;
   return (
-    <section
-      className="rounded-lg border border-border bg-surface-raised p-card"
-      data-testid="content-decision-queue"
-    >
-      {view.readiness && view.readiness.openGates.length > 0 ? (
-        <p className="text-body text-warn">
-          {`Review gates still open: ${view.readiness.openGates.join("; ")}. Content review
-          stays blocked until they close.`}
-        </p>
-      ) : null}
-      <p className="text-body text-fg-muted">{view.identityNote}</p>
-      <table className="text-body text-fg">
-        <caption className="text-meta text-fg-muted">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Subject</th>
-            <th scope="col">Subject hash</th>
-            <th scope="col">Status</th>
-            <th scope="col">Requested by</th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.rows.map((row, index) => (
-            <tr key={row.requestUuid ?? `row-${String(index)}`}>
-              <td>
-                {`${row.subjectType ?? "not recorded"} / ${row.subjectUuid ?? "not recorded"}${
-                  row.resolvedDecisionUuid === null
-                    ? ""
-                    : ` (resolved ${row.resolvedDecisionUuid})`
-                }`}
-              </td>
-              <td>{row.subjectHash ?? "not recorded"}</td>
-              <td>{row.status ?? "not recorded"}</td>
-              <td>{row.requestedBy ?? "not recorded"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+    <div data-testid="content-decision-queue">
+      <Panel title="Decision queue">
+        {view.readiness && view.readiness.openGates.length > 0 ? (
+          <p className="mb-control max-w-prose text-body text-warn">
+            {`Review gates still open: ${view.readiness.openGates.join("; ")}. Content review
+            stays blocked until they close.`}
+          </p>
+        ) : null}
+        <p className="mb-card max-w-prose text-body text-fg-muted">{view.identityNote}</p>
+        <RecordTable
+          caption={caption}
+          columns={DECISION_COLUMNS}
+          rows={view.rows.map((row, index) => ({
+            id: row.requestUuid ?? `row-${String(index)}`,
+            cells: {
+              subject: `${row.subjectType ?? "not recorded"} / ${row.subjectUuid ?? "not recorded"}${
+                row.resolvedDecisionUuid === null ? "" : ` (resolved ${row.resolvedDecisionUuid})`
+              }`,
+              hash: row.subjectHash,
+              status: row.status,
+              requestedBy: row.requestedBy,
+            },
+          }))}
+        />
+      </Panel>
+    </div>
   );
 }
-

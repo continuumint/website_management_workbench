@@ -1,4 +1,6 @@
 import { AvailabilityState } from "@/components/kit/availability-state";
+import { Panel } from "@/components/kit/panel";
+import { ScreenHeader } from "@/components/kit/screen-header";
 import { AVAILABILITY_CODES, AVAILABILITY_LABELS, type AvailabilityCode } from "@/types/availability";
 
 /**
@@ -22,21 +24,23 @@ const FICTIONAL_DETAILS: Record<AvailabilityCode, string> = {
 export default function StatesPage() {
   return (
     <>
-      <h1 className="text-display text-fg">Availability states</h1>
-      <p className="mt-control max-w-prose text-body text-fg">
-        All nine availability states from plan §4.2, each with its text label (colour is never the
-        sole signal) and an explaining detail.
-      </p>
-      <p className="mt-control max-w-prose text-body font-medium text-warn">
-        Fixture demonstration: every detail below is fictional.
-      </p>
-      <ol className="mt-card grid max-w-prose list-none gap-card">
-        {AVAILABILITY_CODES.map((code) => (
-          <li key={code} aria-label={AVAILABILITY_LABELS[code]}>
-            <AvailabilityState code={code} detail={FICTIONAL_DETAILS[code]} />
-          </li>
-        ))}
-      </ol>
+      <ScreenHeader
+        eyebrow="Reference"
+        title="Availability states"
+        purpose="All nine availability states from plan §4.2, each with its text label (colour is never the sole signal) and an explaining detail."
+      />
+      <Panel title="The nine states" meta={`${String(AVAILABILITY_CODES.length)} states`} className="mt-card">
+        <p className="mb-card max-w-prose text-body font-medium text-warn">
+          Fixture demonstration: every detail below is fictional.
+        </p>
+        <ol role="list" className="grid list-none gap-card md:grid-cols-2">
+          {AVAILABILITY_CODES.map((code) => (
+            <li key={code} aria-label={AVAILABILITY_LABELS[code]}>
+              <AvailabilityState code={code} detail={FICTIONAL_DETAILS[code]} />
+            </li>
+          ))}
+        </ol>
+      </Panel>
     </>
   );
 }

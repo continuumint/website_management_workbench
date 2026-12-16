@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { AVAILABILITY_LABELS, type Availability, type AvailabilityCode } from "@/types/availability";
 import { screenAvailability, type AvailabilityScreen } from "@/lib/availability-mapping";
 
@@ -32,17 +34,17 @@ const TONE_CLASSES: Record<AvailabilityTone, string> = {
   danger: "border-danger text-danger",
 };
 
+/* The label chip shared by the state card and the notice: text first, tone second. */
+const STATE_LABEL = "w-fit rounded-full border bg-surface px-control font-mono text-meta leading-5 text-fg";
+
 export function AvailabilityState({ code, detail }: Availability) {
   const tone = TONE_FOR_CODE[code];
   return (
     <section
-      className={`flex flex-col gap-control rounded-lg border bg-surface-raised p-control ${TONE_CLASSES[tone]}`}
+      className={`flex flex-col gap-control rounded-card border bg-surface-raised p-control ${TONE_CLASSES[tone]}`}
       data-availability-code={code}
     >
-      <span
-        title={AVAILABILITY_LABELS[code]}
-        className="w-fit rounded-full border bg-surface px-control font-mono text-meta leading-5 text-fg"
-      >
+      <span title={AVAILABILITY_LABELS[code]} className={STATE_LABEL}>
         {AVAILABILITY_LABELS[code]}
       </span>
       <p className="text-body text-fg">{detail}</p>
@@ -51,12 +53,42 @@ export function AvailabilityState({ code, detail }: Availability) {
 }
 
 /**
+ * L3 kit — the blocked / pending notice shared by every screen that withholds
+ * its reads while no session can exist (plan §6: no half-working
+ * authenticated state). It renders beside AvailabilityState because kit
+ * modules never import one another (L3 zone). The state label and its detail
+ * print once; an optional note says what the screen withholds meanwhile.
+ */
+export function AvailabilityNotice({
+  code,
+  detail,
+  note,
+}: {
+  code: AvailabilityCode;
+  detail: string;
+  note?: ReactNode;
+}) {
+  const tone = TONE_FOR_CODE[code];
+  return (
+    <div
+      className={`flex flex-col gap-control rounded-card border bg-surface-raised p-card ${TONE_CLASSES[tone]}`}
+      data-availability-code={code}
+    >
+      <span className={STATE_LABEL}>{AVAILABILITY_LABELS[code]}</span>
+      <p className="max-w-prose text-body text-fg">{detail}</p>
+      {note ? <p className="max-w-prose text-body text-fg-muted">{note}</p> : null}
+    </div>
+  );
+}
+
+/**
  * L3 kit — the blocked screen state while the session is pending (W-01).
  * Lives beside AvailabilityState so the kit stays a single import surface:
  * kit modules never import one another (L3 zone). Renders the mapped
- * `gateway-confirmation-pending` state for the screen plus the explicit
- * no-dispatch notice; there is no half-working authenticated state to
- * render instead (plan §6).
+ * `gateway-confirmation-pending` state for the screen with the session reason
+ * once (the screen-level mapping text repeats the same gateway confirmation)
+ * plus the explicit no-dispatch notice; there is no half-working
+ * authenticated state to render instead (plan §6).
  */export function GatewayPendingScreen({
   screen,
   reason,
@@ -71,15 +103,18 @@ export function AvailabilityState({ code, detail }: Availability) {
     );
   }
   return (
-    <div className="mt-card flex max-w-prose flex-col gap-card">
-      <AvailabilityState
+    <div className="mt-card">
+      <AvailabilityNotice
         code={pending.code}
-        detail={`${pending.detail} Pending session: ${reason}`}
+        detail={pending.detail}
+        note={
+          <>
+            {reason} While the session is pending this screen dispatches no engine read: the
+            transport seam is not wired, and it is exercised only by fictional, labeled fixture
+            tests.
+          </>
+        }
       />
-      <p className="text-body text-fg-muted">
-        While the session is pending this screen dispatches no engine read: the transport seam
-        is not wired, and it is exercised only by fictional, labeled fixture tests.
-      </p>
     </div>
   );
 }

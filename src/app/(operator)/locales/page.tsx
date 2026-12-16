@@ -1,4 +1,5 @@
 import { GatewayPendingScreen } from "@/components/kit/availability-state";
+import { ScreenHeader } from "@/components/kit/screen-header";
 import { getSession } from "@/server/session";
 
 /**
@@ -13,12 +14,11 @@ export default function LocalesPage() {
   const session = getSession();
   return (
     <>
-      <h1 className="text-display text-fg">Locales</h1>
-      <p className="mt-control max-w-prose text-body text-fg">
-        The site&apos;s translation policy (required and optional locales with the engine&apos;s
-        own locale counts) and the artifacts the engine generated from the active policy, each
-        with its locale, content hash and provenance, from the Website Engine.
-      </p>
+      <ScreenHeader
+        eyebrow="Publishing"
+        title="Locales"
+        purpose="The site's translation policy (required and optional locales with the engine's own locale counts) and the artifacts the engine generated from the active policy, each with its locale, content hash and provenance, from the Website Engine."
+      />
       <GatewayPendingScreen screen="locales" reason={session.reason} />
     </>
   );

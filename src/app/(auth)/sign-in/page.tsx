@@ -1,4 +1,6 @@
-import { AvailabilityState } from "@/components/kit/availability-state";
+import { AvailabilityNotice } from "@/components/kit/availability-state";
+import { Panel } from "@/components/kit/panel";
+import { ScreenHeader } from "@/components/kit/screen-header";
 import { getSession } from "@/server/session";
 
 /**
@@ -11,15 +13,14 @@ export default function SignInPage() {
   const session = getSession();
   return (
     <>
-      <h1 className="text-display text-fg">Sign in</h1>
-      <p className="mt-control max-w-prose text-body text-fg">
-        Operator sign-in and tenant/scope selection are part of the W-00 shell. A session can only
-        be designed after the gateway confirms its auth operations, so sign-in is not implemented
-        yet and no session state exists.
-      </p>
-      <div className="mt-card max-w-prose">
-        <AvailabilityState code="blocked" detail={session.reason} />
-      </div>
+      <ScreenHeader
+        eyebrow="Session"
+        title="Sign in"
+        purpose="Operator sign-in and tenant/scope selection are part of the W-00 shell. A session can only be designed after the gateway confirms its auth operations, so sign-in is not implemented yet and no session state exists."
+      />
+      <Panel title="Session status" meta={session.status} className="mt-card max-w-prose">
+        <AvailabilityNotice code="blocked" detail={session.reason} />
+      </Panel>
     </>
   );
 }

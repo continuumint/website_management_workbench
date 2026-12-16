@@ -1,4 +1,8 @@
+import { Panel } from "@/components/kit/panel";
+import { RecordTable, type RecordColumn } from "@/components/kit/record-table";
+import { StatePill, type PillTone } from "@/components/kit/state-pill";
 import {
+  type DeployRunState,
   type ManifestListView,
   type ReleaseItemRowView,
   type ReleaseManifestDetailView,
@@ -12,80 +16,85 @@ import {
  * deployability.
  */
 
+const MANIFEST_COLUMNS: ReadonlyArray<RecordColumn> = [
+  { key: "manifest", header: "Manifest" },
+  { key: "title", header: "Title" },
+  { key: "status", header: "Status" },
+  { key: "items", header: "Items" },
+  { key: "hash", header: "Manifest hash" },
+];
+
+const ITEM_COLUMNS: ReadonlyArray<RecordColumn> = [
+  { key: "index", header: "#" },
+  { key: "type", header: "Type" },
+  { key: "subject", header: "Subject" },
+  { key: "hash", header: "Subject hash" },
+  { key: "version", header: "Exact version" },
+];
+
+const DEPLOY_RUN_COLUMNS: ReadonlyArray<RecordColumn> = [
+  { key: "run", header: "Deploy run" },
+  { key: "state", header: "State" },
+  { key: "fence", header: "Fence token" },
+  { key: "lease", header: "Lease expires" },
+  { key: "completed", header: "Completed" },
+];
+
+/* Tone per typed run state; the label text carries the state on its own. */
+const STATE_TONE: Record<DeployRunState["kind"], PillTone> = {
+  running: "muted",
+  "pending-reconciliation": "warn",
+  completed: "success",
+  failed: "danger",
+  unrecorded: "muted",
+};
+
 export function ReleaseManifestListPanel({ view }: { view: ManifestListView }) {
   const caption = `${view.returnedRows} manifest${view.returnedRows === 1 ? "" : "s"} returned by the authorized read.`;
   return (
-    <section
-      className="rounded-lg border border-border bg-surface-raised p-card"
-      data-testid="release-manifests"
-    >
-      <table className="text-body text-fg">
-        <caption className="text-meta text-fg-muted">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Manifest</th>
-            <th scope="col">Title</th>
-            <th scope="col">Status</th>
-            <th scope="col">Items</th>
-            <th scope="col">Manifest hash</th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.rows.map((row, index) => (
-            <tr key={row.manifestUuid ?? `row-${String(index)}`}>
-              <td>{row.manifestUuid ?? "not recorded"}</td>
-              <td>{row.title ?? "not recorded"}</td>
-              <td>{row.status ?? "not recorded"}</td>
-              <td>{row.itemCount ?? "not recorded"}</td>
-              <td>{row.manifestHash ?? "not recorded"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+    <div data-testid="release-manifests">
+      <Panel title="Release manifests">
+        <RecordTable
+          caption={caption}
+          columns={MANIFEST_COLUMNS}
+          rows={view.rows.map((row, index) => ({
+            id: row.manifestUuid ?? `row-${String(index)}`,
+            cells: {
+              manifest: row.manifestUuid,
+              title: row.title,
+              status: row.status,
+              items: row.itemCount,
+              hash: row.manifestHash,
+            },
+          }))}
+        />
+      </Panel>
+    </div>
   );
 }
 
 export function ReleaseItemListPanel({ view }: { view: ReleaseManifestDetailView }) {
   const caption = `${view.items.returnedRows} item${view.items.returnedRows === 1 ? "" : "s"} in the frozen lineage of manifest ${view.manifest.manifestUuid ?? "not recorded"}.`;
   return (
-    <section
-      className="rounded-lg border border-border bg-surface-raised p-card"
-      data-testid="release-item-lineage"
-    >
-      <p className="text-body text-fg-muted">{view.authorizationNote}</p>
-      <table className="text-body text-fg">
-        <caption className="text-meta text-fg-muted">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">#</th>
-            <th scope="col">Type</th>
-            <th scope="col">Subject</th>
-            <th scope="col">Subject hash</th>
-            <th scope="col">Exact version</th>
-          </tr>
-        </thead>
-        <tbody>
-          <ItemListRows rows={view.items.rows} />
-        </tbody>
-      </table>
-    </section>
-  );
-}
-
-function ItemListRows({ rows }: { rows: ReadonlyArray<ReleaseItemRowView> }) {
-  return (
-    <>
-      {rows.map((row, index) => (
-        <tr key={row.itemUuid ?? `row-${String(index)}`}>
-          <td>{row.itemIndex ?? "not recorded"}</td>
-          <td>{row.itemType ?? "not recorded"}</td>
-          <td>{row.subjectUuid ?? "not recorded"}</td>
-          <td>{row.subjectHash ?? "not recorded"}</td>
-          <td>{row.exactVersion ?? "not recorded"}</td>
-        </tr>
-      ))}
-    </>
+    <div data-testid="release-item-lineage">
+      <Panel title="Frozen item lineage">
+        <p className="mb-card max-w-prose text-body text-fg-muted">{view.authorizationNote}</p>
+        <RecordTable
+          caption={caption}
+          columns={ITEM_COLUMNS}
+          rows={view.items.rows.map((row: ReleaseItemRowView, index: number) => ({
+            id: row.itemUuid ?? `row-${String(index)}`,
+            cells: {
+              index: row.itemIndex,
+              type: row.itemType,
+              subject: row.subjectUuid,
+              hash: row.subjectHash,
+              version: row.exactVersion,
+            },
+          }))}
+        />
+      </Panel>
+    </div>
   );
 }
 
@@ -98,42 +107,40 @@ export function DeployRunsPanel({
 }) {
   const caption = `${view.deployRuns.returnedRows} deploy run${view.deployRuns.returnedRows === 1 ? "" : "s"} recorded for manifest ${view.manifest.manifestUuid ?? "not recorded"}.`;
   return (
-    <section
-      className="rounded-lg border border-border bg-surface-raised p-card"
-      data-testid="release-deploy-runs"
-    >
-      <p className="text-body text-fg-muted">{authorizationNote}</p>
-      <table className="text-body text-fg">
-        <caption className="text-meta text-fg-muted">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Deploy run</th>
-            <th scope="col">State</th>
-            <th scope="col">Fence token</th>
-            <th scope="col">Lease expires</th>
-            <th scope="col">Completed</th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.deployRuns.rows.map((row, index) => (
-            <tr key={row.deployRunUuid ?? `row-${String(index)}`}>
-              <td>{row.deployRunUuid ?? "not recorded"}</td>
-              <td>
-                {row.state.kind === "pending-reconciliation" ? (
-                  <p className="text-body text-warn" data-pending-reconciliation="true">
-                    {`${row.stateLabel} — ${row.state.reason}`}
-                  </p>
-                ) : (
-                  row.stateLabel
-                )}
-              </td>
-              <td>{row.fence.recorded ? row.fence.label : "not recorded"}</td>
-              <td>{row.leaseExpiresAt ?? "not recorded"}</td>
-              <td>{row.completedAt ?? "not recorded"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+    <div data-testid="release-deploy-runs">
+      <Panel title="Deploy runs">
+        <p className="mb-card max-w-prose text-body text-fg-muted">{authorizationNote}</p>
+        <RecordTable
+          caption={caption}
+          columns={DEPLOY_RUN_COLUMNS}
+          rows={view.deployRuns.rows.map((row, index) => ({
+            id: row.deployRunUuid ?? `row-${String(index)}`,
+            cells: {
+              run: row.deployRunUuid,
+              state: <DeployRunStateCell state={row.state} stateLabel={row.stateLabel} />,
+              fence: row.fence.recorded ? row.fence.label : null,
+              lease: row.leaseExpiresAt,
+              completed: row.completedAt,
+            },
+          }))}
+        />
+      </Panel>
+    </div>
+  );
+}
+
+function DeployRunStateCell({
+  state,
+  stateLabel,
+}: {
+  state: DeployRunState;
+  stateLabel: string;
+}) {
+  const pending = state.kind === "pending-reconciliation";
+  return (
+    <div className="flex flex-col gap-tight" data-pending-reconciliation={pending ? "true" : undefined}>
+      <StatePill label={stateLabel} tone={STATE_TONE[state.kind]} />
+      {pending ? <p className="max-w-prose text-body text-fg">{state.reason}</p> : null}
+    </div>
   );
 }

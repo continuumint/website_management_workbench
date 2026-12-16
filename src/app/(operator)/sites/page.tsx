@@ -1,4 +1,5 @@
 import { GatewayPendingScreen } from "@/components/kit/availability-state";
+import { ScreenHeader } from "@/components/kit/screen-header";
 import { getSession } from "@/server/session";
 
 /**
@@ -13,14 +14,11 @@ export default function SitesPage() {
   const session = getSession();
   return (
     <>
-      <h1 className="text-display text-fg">Sites / assistant setup</h1>
-      <p className="mt-control max-w-prose text-body text-fg">
-        Operator setup shows the active configuration version, approved public knowledge,
-        supported locales, AI disclosure, contact purpose, minimal lead fields, retention policy,
-        model/provider terms, abuse controls, evaluation result and fallback route — with the
-        Marketing certification gates named whenever they are open. None of it renders until
-        sign-in and the gateway confirmations land.
-      </p>
+      <ScreenHeader
+        eyebrow="Lead pilot"
+        title="Sites / assistant setup"
+        purpose="Operator setup shows the active configuration version, approved public knowledge, supported locales, AI disclosure, contact purpose, minimal lead fields, retention policy, model/provider terms, abuse controls, evaluation result and fallback route — with the Marketing certification gates named whenever they are open. None of it renders until sign-in and the gateway confirmations land."
+      />
       <GatewayPendingScreen screen="sites-assistant" reason={session.reason} />
     </>
   );

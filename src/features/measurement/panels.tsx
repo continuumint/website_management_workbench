@@ -1,4 +1,10 @@
-import type { AnalyticsConnectionRowView, MetricsSnapshotRowView, MetricsSnapshotsView } from "@/features/measurement/read";
+import { Panel } from "@/components/kit/panel";
+import { RecordTable, type RecordColumn, type RecordRow } from "@/components/kit/record-table";
+import type {
+  AnalyticsConnectionRowView,
+  MetricsSnapshotRowView,
+  MetricsSnapshotsView,
+} from "@/features/measurement/read";
 
 /**
  * L4 — renderers for the W-06 preview measurement reads (analytics
@@ -6,97 +12,92 @@ import type { AnalyticsConnectionRowView, MetricsSnapshotRowView, MetricsSnapsho
  * views; this file just honors it: an incomplete snapshot shows its window
  * and data as not available (never a zero), missing sources render as the
  * recorded source names, and a credential ref renders as a reference label
- * only.
+ * only. Each read is a titled panel over a record table; the table renders
+ * a missing cell as not recorded.
  */
 
-export function AnalyticsConnectionsPanel({ view }: { view: { rows: ReadonlyArray<AnalyticsConnectionRowView>; returnedRows: number } }) {
+const CONNECTION_COLUMNS: ReadonlyArray<RecordColumn> = [
+  { key: "connection", header: "Connection" },
+  { key: "source", header: "Source" },
+  { key: "property", header: "Property" },
+  { key: "credential", header: "Credential" },
+  { key: "status", header: "Status" },
+];
+
+const SNAPSHOT_COLUMNS: ReadonlyArray<RecordColumn> = [
+  { key: "snapshot", header: "Snapshot" },
+  { key: "source", header: "Source" },
+  { key: "window", header: "Window" },
+  { key: "timezone", header: "Timezone" },
+  { key: "complete", header: "Complete" },
+  { key: "missingSources", header: "Missing sources" },
+  { key: "data", header: "Data" },
+];
+
+function connectionRow(row: AnalyticsConnectionRowView, index: number): RecordRow {
+  return {
+    id: row.connectionUuid ?? `row-${String(index)}`,
+    cells: {
+      connection: row.connectionUuid,
+      source: row.source,
+      property: row.propertyRef,
+      credential: row.credentialReference.recorded
+        ? row.credentialReference.label
+        : "no credential reference recorded",
+      status: row.status,
+    },
+  };
+}
+
+function snapshotRow(row: MetricsSnapshotRowView, index: number): RecordRow {
+  return {
+    id: row.snapshotUuid ?? `row-${String(index)}`,
+    cells: {
+      snapshot: row.snapshotUuid,
+      source: row.source,
+      window: row.window.label,
+      timezone: row.timezone,
+      complete: row.completenessLabel,
+      missingSources: row.missingSources.recorded
+        ? row.missingSources.values.join(", ")
+        : "not reported",
+      data: row.data.rendered
+        ? `${row.data.raw ?? "not recorded"} — as-recorded snapshot data; not a certified aggregate`
+        : "not available",
+    },
+  };
+}
+
+export function AnalyticsConnectionsPanel({
+  view,
+}: {
+  view: { rows: ReadonlyArray<AnalyticsConnectionRowView>; returnedRows: number };
+}) {
   const caption = `${view.returnedRows} connection${view.returnedRows === 1 ? "" : "s"} returned by the authorized read.`;
   return (
-    <section
-      className="rounded-lg border border-border bg-surface-raised p-card"
-      data-testid="measurement-connections"
-    >
-      <table className="text-body text-fg">
-        <caption className="text-meta text-fg-muted">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Connection</th>
-            <th scope="col">Source</th>
-            <th scope="col">Property</th>
-            <th scope="col">Credential</th>
-            <th scope="col">Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.rows.map((row, index) => (
-            <tr key={row.connectionUuid ?? `row-${String(index)}`}>
-              <td>{row.connectionUuid ?? "not recorded"}</td>
-              <td>{row.source ?? "not recorded"}</td>
-              <td>{row.propertyRef ?? "not recorded"}</td>
-              <td>
-                {row.credentialReference.recorded
-                  ? row.credentialReference.label
-                  : "no credential reference recorded"}
-              </td>
-              <td>{row.status ?? "not recorded"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+    <div data-testid="measurement-connections">
+      <Panel title="Analytics connections">
+        <RecordTable
+          caption={caption}
+          columns={CONNECTION_COLUMNS}
+          rows={view.rows.map(connectionRow)}
+        />
+      </Panel>
+    </div>
   );
 }
 
 export function MetricsSnapshotsPanel({ view }: { view: MetricsSnapshotsView }) {
   const caption = `${view.returnedRows} snapshot${view.returnedRows === 1 ? "" : "s"} returned by the authorized read.`;
   return (
-    <section
-      className="rounded-lg border border-border bg-surface-raised p-card"
-      data-testid="measurement-snapshots"
-    >
-      <table className="text-body text-fg">
-        <caption className="text-meta text-fg-muted">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Snapshot</th>
-            <th scope="col">Source</th>
-            <th scope="col">Window</th>
-            <th scope="col">Timezone</th>
-            <th scope="col">Complete</th>
-            <th scope="col">Missing sources</th>
-            <th scope="col">Data</th>
-          </tr>
-        </thead>
-        <tbody>
-          <SnapshotRows rows={view.rows} />
-        </tbody>
-      </table>
-      </section>
-  );
-}
-
-function SnapshotRows({ rows }: { rows: ReadonlyArray<MetricsSnapshotRowView> }) {
-  return (
-    <>
-      {rows.map((row, index) => (
-        <tr key={row.snapshotUuid ?? `row-${String(index)}`}>
-          <td>{row.snapshotUuid ?? "not recorded"}</td>
-          <td>{row.source ?? "not recorded"}</td>
-          <td>{row.window.label ?? "not recorded"}</td>
-          <td>{row.timezone ?? "not recorded"}</td>
-          <td>{row.completenessLabel}</td>
-          <td>
-            {row.missingSources.recorded
-              ? row.missingSources.values.join(", ")
-              : "not reported"}
-          </td>
-          <td>
-            {row.data.rendered
-              ? `${row.data.raw ?? "not recorded"} — as-recorded snapshot data; not a certified aggregate`
-              : "not available"}
-          </td>
-        </tr>
-      ))}
-    </>
+    <div data-testid="measurement-snapshots">
+      <Panel title="Metrics snapshots">
+        <RecordTable
+          caption={caption}
+          columns={SNAPSHOT_COLUMNS}
+          rows={view.rows.map(snapshotRow)}
+        />
+      </Panel>
+    </div>
   );
 }

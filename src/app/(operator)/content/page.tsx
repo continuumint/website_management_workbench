@@ -1,4 +1,5 @@
 import { GatewayPendingScreen } from "@/components/kit/availability-state";
+import { ScreenHeader } from "@/components/kit/screen-header";
 import { DECISION_IDENTITY_NOTE } from "@/features/content/read";
 import { getSession } from "@/server/session";
 
@@ -13,15 +14,12 @@ export default function ContentPage() {
   const session = getSession();
   return (
     <>
-      <h1 className="text-display text-fg">Content</h1>
-      <p className="mt-control max-w-prose text-body text-fg">
-        Content documents, version lineage (locale and content hash per version) and the human
-        review queue from the Website Engine, per site. Review requests name their subject and
-        requester; this phase reads them and dispatches nothing.
-      </p>
-      <p className="mt-control max-w-prose text-body text-fg-muted">
-        {`Review note: ${DECISION_IDENTITY_NOTE}`}
-      </p>
+      <ScreenHeader
+        eyebrow="Publishing"
+        title="Content"
+        note={`Review note: ${DECISION_IDENTITY_NOTE}`}
+        purpose="Content documents, version lineage (locale and content hash per version) and the human review queue from the Website Engine, per site. Review requests name their subject and requester; this phase reads them and dispatches nothing."
+      />
       <GatewayPendingScreen screen="content" reason={session.reason} />
     </>
   );

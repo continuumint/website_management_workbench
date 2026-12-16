@@ -1,4 +1,5 @@
 import { GatewayPendingScreen } from "@/components/kit/availability-state";
+import { ScreenHeader } from "@/components/kit/screen-header";
 import { getSession } from "@/server/session";
 
 /**
@@ -11,12 +12,11 @@ export default function ConnectionsPage() {
   const session = getSession();
   return (
     <>
-      <h1 className="text-display text-fg">Connections</h1>
-      <p className="mt-control max-w-prose text-body text-fg">
-        Tenant/site Marketing mappings with allowed operations, contract version and readiness
-        evidence from the Engine. A site with no recorded mapping reads as not connected — a green
-        indicator elsewhere is not proof of intake certification.
-      </p>
+      <ScreenHeader
+        eyebrow="Lead pilot"
+        title="Connections"
+        purpose="Tenant/site Marketing mappings with allowed operations, contract version and readiness evidence from the Engine. A site with no recorded mapping reads as not connected — a green indicator elsewhere is not proof of intake certification."
+      />
       <GatewayPendingScreen screen="connections" reason={session.reason} />
     </>
   );

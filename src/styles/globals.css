@@ -17,21 +17,10 @@
   --color-danger: #b3261e;
   --color-success: #1a7f43;
 
-  --text-display: 1.5rem;
-  --text-body: 0.9375rem;
-  --text-meta: 0.75rem;
+  /* Focus ring colour; accent marks interactive elements and focus only. */
+  --color-focus: var(--color-accent);
 
-  --spacing-page: 2rem;
-  --spacing-card: 1.25rem;
-  --spacing-control: 0.5rem;
-
-  --radius-card: 0.5rem;
-}
-
-body {
-  background-color: var(--color-surface);
-  color: var(--color-fg);
-  font-family:
+  --font-sans:
     ui-sans-serif,
     system-ui,
     -apple-system,
@@ -40,4 +29,92 @@ body {
     "Helvetica Neue",
     Arial,
     sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --text-display: 1.5rem;
+  --text-title: 1.125rem;
+  --text-body: 0.9375rem;
+  --text-meta: 0.75rem;
+
+  --spacing-page: 2rem;
+  --spacing-card: 1.25rem;
+  --spacing-control: 0.5rem;
+  --spacing-tight: 0.25rem;
+  --spacing-rail: 13rem;
+
+  --radius-card: 0.5rem;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.55;
+  }
+
+  /* Visible focus on every interactive element: 2px ring, offset 2px. */
+  :where(:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (forced-colors: active) {
+    :where(:focus-visible) {
+      outline-color: Highlight;
+    }
+
+    /* The current page keeps its author colours so it stays distinguishable. */
+    [aria-current="page"] {
+      forced-color-adjust: none;
+    }
+  }
+
+  /* The default UI has no motion; any later transition honours the setting. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* App shell: header, navigation and main stacked; from 64rem the
+     navigation becomes a left column beside the main content. */
+  .shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "header"
+      "nav"
+      "main";
+  }
+
+  .shell > header {
+    grid-area: header;
+  }
+
+  .shell > nav {
+    grid-area: nav;
+  }
+
+  .shell > main {
+    grid-area: main;
+  }
+
+  @media (min-width: 64rem) {
+    .shell {
+      grid-template-columns: var(--spacing-rail) minmax(0, 1fr);
+      grid-template-areas:
+        "header header"
+        "nav main";
+      align-items: start;
+    }
+  }
 }
