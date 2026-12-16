@@ -18,10 +18,16 @@ import {
   type AvailabilityTrigger,
 } from "@/lib/availability-mapping";
 
-/** Server-classified result of one engine read operation (src/server). */
+/**
+ * Server-classified result of one engine read operation (src/server).
+ * `pending` means the transport seam itself is not wired yet (the
+ * EngineTransportPendingError marker): the screen shows its pending state,
+ * never a transport failure and never content.
+ */
 export type EngineReadOutcome<T> =
   | { status: "content"; data: T }
   | { status: "empty" }
+  | { status: "pending"; reason: string }
   | { status: "unavailable"; reason: string }
   | { status: "engine-error"; code: string; message: string };
 
@@ -34,6 +40,9 @@ export function engineOutcomeAvailability<T>(
   outcome: EngineReadOutcome<T>,
 ): Availability | null {
   if (outcome.status === "content") return null;
+  if (outcome.status === "pending") {
+    return screenAvailability(screen, { kind: "gateway-confirmation-pending" });
+  }
   if (outcome.status === "empty") {
     return screenAvailability(screen, { kind: "authorized-read-empty" });
   }

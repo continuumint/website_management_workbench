@@ -24,6 +24,18 @@ export type GatewayMembership = {
   siteUuids: readonly string[];
 };
 
+/**
+ * One partition membership a validated session carries (W-00 session
+ * validation). Same shape as {@link GatewayMembership} so a validated
+ * session can stand in for the membership read; the wire shape behind it is
+ * unconfirmed (kickoff §4.5 item 3).
+ */
+export type ScopeRef = {
+  partitionId: string;
+  tenantUuid: string;
+  siteUuids: readonly string[];
+};
+
 /** A partition/site pair the browser selected. Never authority on its own. */
 export type RequestedSiteScope = {
   partitionId: string;

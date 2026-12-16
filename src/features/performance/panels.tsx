@@ -11,14 +11,10 @@ import type {
  * its engine-recorded status verbatim and never as a zero or a score, no
  * aggregate is derived, insight windows and confounder notes render
  * verbatim so paid/social confounders stay visibly attached, and the
- * evidence lineage column states the contract boundary instead of showing
- * an invented reference count (the v0.6 snapshot exposes no read for the
- * join rows). Proposal rows are read-only: acceptance is the signed-in
- * person's decision via the decision flow, and the panels offer no control.
+ * evidence lineage column renders per-row (kind + uuid) with no derived
+ * count. Proposal rows are read-only: acceptance is the signed-in person's
+ * decision via the decision flow, and the panels offer no control.
  */
-
-const EVIDENCE_LINEAGE_LABEL =
-  "not exposed by the contract read — no evidence count is derived here";
 
 export function GeoObservationsPanel({ view }: { view: GeoObservationsView }) {
   const caption = `${view.returnedRows} observation${view.returnedRows === 1 ? "" : "s"} returned by the authorized read; each status label is the engine-recorded value (cited, not-observed, unavailable, not-checked), never a numeric value.`;

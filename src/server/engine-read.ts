@@ -10,8 +10,10 @@ import "server-only";
  * constructs a transport; tests pass fictional fixture transports.
  *
  * Classification rules (kickoff §5):
- *  - a transport rejection is `unavailable` (not-available), never a count
- *    and never `empty`;
+ *  - the EngineTransportPendingError marker (seam not wired) is `pending`,
+ *    the screen's gateway-confirmation-pending state, never a failure;
+ *  - any other transport rejection is `unavailable` (not-available), never
+ *    a count and never `empty`;
  *  - a structured payload-level error (data.<field>.error, GW-C5) is
  *    `engine-error` with its machine code;
  *  - a payload of `null` with no error is an authorized read that matched
@@ -19,7 +21,11 @@ import "server-only";
  *  - any other payload is `content`.
  */
 
-import type { EngineReadTransport, TransportResult } from "@/types/engine-transport";
+import {
+  EngineTransportPendingError,
+  type EngineReadTransport,
+  type TransportResult,
+} from "@/types/engine-transport";
 import type { EngineReadOutcome } from "@/lib/read-outcome";
 
 function transportFailureReason(error: unknown): string {
@@ -36,6 +42,9 @@ export async function readEngineOperation<R>(
   try {
     result = await invoke();
   } catch (error) {
+    if (error instanceof EngineTransportPendingError) {
+      return { status: "pending", reason: error.message };
+    }
     return { status: "unavailable", reason: transportFailureReason(error) };
   }
   if (result.error) {

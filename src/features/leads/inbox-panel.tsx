@@ -1,4 +1,10 @@
-import { LEAD_CONTACT_PII_NOTE, type LeadDetailView, type LeadInboxView } from "@/features/leads/read";
+import {
+  E_PII_01_REDACTION,
+  LEAD_CONTACT_PII_NOTE,
+  type LeadDetailView,
+  type LeadHandoffDetailView,
+  type LeadInboxView,
+} from "@/features/leads/read";
 
 /**
  * L4 — renderers for the authorized lead inbox rows and the PII-free lead
@@ -63,6 +69,49 @@ export function LeadDetailPanel({ view }: { view: LeadDetailView }) {
           <dd className="text-body text-fg">{`Not available. ${LEAD_CONTACT_PII_NOTE}`}</dd>
         </div>
       </dl>
+    </section>
+  );
+}
+
+/**
+ * Renders the recorded receipt fields of one handoff verbatim (W-01 live
+ * receipt). A `null` field reads "not recorded". Fields replaced by the
+ * E-PII-01 marker are listed by name, and the contact-details line keeps
+ * stating the missing Marketing PII permission.
+ */
+export function LeadHandoffDetailPanel({ view }: { view: LeadHandoffDetailView }) {
+  const fields: ReadonlyArray<[string, string | number | null]> = [
+    ["Handoff", view.receipt.handoffUuid],
+    ["Site", view.receipt.siteUuid],
+    ["Source connection", view.receipt.sourceConnectionUuid],
+    ["Submission key", view.receipt.submissionKey],
+    ["Confirmed payload HMAC", view.receipt.confirmedPayloadHmac],
+    ["Consent policy version", view.receipt.consentPolicyVersion],
+    ["Remote receipt reference", view.receipt.remoteReceiptReference],
+    ["Recovery state", view.receipt.recoveryState],
+    ["Revision", view.receipt.revision],
+    ["Submitted at", view.receipt.submittedAt],
+    ["Updated at", view.receipt.updatedAt],
+  ];
+  return (
+    <section
+      className="rounded-lg border border-border bg-surface-raised p-card"
+      data-testid="lead-handoff-detail"
+    >
+      <dl className="grid gap-control">
+        {fields.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-meta font-semibold text-fg-muted">{label}</dt>
+            <dd className="text-body text-fg">{value === null ? "not recorded" : String(value)}</dd>
+          </div>
+        ))}
+      </dl>
+      {view.redactedFields.length > 0 ? (
+        <p className="text-body text-warn" data-testid="lead-handoff-redactions">
+          {`Contact PII redacted (E-PII-01): ${view.redactedFields.map((field) => `${field} ${E_PII_01_REDACTION}`).join("; ")}.`}
+        </p>
+      ) : null}
+      <p className="text-body text-fg">{`Contact details: not available. ${LEAD_CONTACT_PII_NOTE}`}</p>
     </section>
   );
 }

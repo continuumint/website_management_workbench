@@ -2,15 +2,15 @@ import "server-only";
 
 /**
  * L4, performance feature — server-side reads over the sealed data seam
- * (W-06 preview, contract v0.6). Read paths only: GEO observations behind
- * geoObservationList, content insights behind contentInsightList, and
- * enhancement proposals behind enhancementProposalList. E-ANA-01
- * discipline: an observation's status (cited / not-observed / unavailable /
- * not-checked) is the engine-recorded label and is never rendered as a
- * zero or a score, no aggregate is ever derived here, insight windows and
- * confounder notes render verbatim, and proposal acceptance is a human
- * decision by design. The v0.6 contract exposes no read for the
- * insight-evidence join rows, so no evidence count is shown or derived.
+ * (W-06 preview, contract v0.8). Read paths only: GEO observations behind
+ * geoObservationList, content insights behind contentInsightList with
+ * evidence join rows behind insightEvidenceForInsight, and enhancement
+ * proposals behind enhancementProposalList. E-ANA-01 discipline: an
+ * observation's status (cited / not-observed / unavailable / not-checked)
+ * is the engine-recorded label and is never rendered as a zero or a score,
+ * no aggregate is ever derived here, insight windows and confounder notes
+ * render verbatim, evidence rows render per-row (kind + uuid) with no
+ * derived count, and proposal acceptance is a human decision by design.
  */
 
 import type { AuthorizedScope } from "@/types/gateway";

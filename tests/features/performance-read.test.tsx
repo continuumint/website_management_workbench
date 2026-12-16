@@ -5,6 +5,7 @@ import {
   FICTIONAL_CONTENT_INSIGHTS,
   FICTIONAL_ENHANCEMENT_PROPOSALS,
   FICTIONAL_GEO_OBSERVATIONS,
+  FICTIONAL_INSIGHT_EVIDENCE,
   FixtureEngineTransport,
   ThrowingEngineTransport,
 } from "../fixtures/engine-transport.fixture";
@@ -36,6 +37,7 @@ describe("readPerformanceView", () => {
       transport: new FixtureEngineTransport({
         geoObservations: FICTIONAL_GEO_OBSERVATIONS,
         contentInsights: FICTIONAL_CONTENT_INSIGHTS,
+        insightEvidenceRows: FICTIONAL_INSIGHT_EVIDENCE,
         enhancementProposals: FICTIONAL_ENHANCEMENT_PROPOSALS,
       }),
     });
