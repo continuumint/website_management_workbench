@@ -82,14 +82,14 @@ export function AvailabilityNotice({
 }
 
 /**
- * L3 kit — the blocked screen state while a screen's reads are withheld (W-01).
+ * L3 kit — the blocked screen state while a screen's reads are withheld.
  * Lives beside AvailabilityState so the kit stays a single import surface:
  * kit modules never import one another (L3 zone). The mapped
  * `gateway-confirmation-pending` state gives the `blocked` code; the detail is
  * the session reason the page passes in, which names the one current cause
- * (sign-in not configured, or the engine reads not connected), plus the
- * explicit no-dispatch notice; there is no half-working authenticated state
- * to render instead (plan §6).
+ * (sign-in not configured, or the screen's engine domain not wired), plus
+ * the explicit no-dispatch notice; there is no half-working authenticated
+ * state to render instead (plan §6).
  */
 export function GatewayPendingScreen({
   screen,
@@ -109,7 +109,7 @@ export function GatewayPendingScreen({
       <AvailabilityNotice
         code={pending.code}
         detail={reason}
-        note="This screen dispatches no engine read: the transport seam is not wired, and it is exercised only by fictional, labeled fixture tests."
+        note="This screen dispatches no engine read in this phase; its reads are exercised only by fictional, labeled fixture tests."
       />
     </div>
   );

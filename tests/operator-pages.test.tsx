@@ -32,23 +32,36 @@ import {
 } from "@/server/session";
 import { AVAILABILITY_LABELS } from "@/types/availability";
 
-/**
- * The console routes withhold their engine reads: blocked with the pending
- * reason while sign-in is not configured, and blocked with the reason that
- * names the unwired reads once a session is signed in. No page shows a token.
- * The network is the scripted fictional identity route; nothing is live.
- */
-const CONSOLE_PAGES: ReadonlyArray<[string, () => Promise<ReactElement>]> = [
+/** The three lead-pilot screens whose engine reads are wired live (tests/operator-live-screens.test.tsx covers their reads). */
+const LIVE_PAGES: ReadonlyArray<readonly [string, () => Promise<ReactElement>]> = [
   ["sites", () => SitesPage()],
   ["leads", () => LeadsPage()],
   ["connections", () => ConnectionsPage()],
-  ["content", () => ContentPage()],
-  ["release", () => ReleasePage()],
-  ["locales", () => LocalesPage()],
-  ["measurement", () => MeasurementPage()],
-  ["performance", () => PerformancePage()],
-  ["social", () => SocialPage()],
+];
+
+/** The screens still on their pending placeholder, each with the engine domain it still lacks. */
+const DEFERRED_PAGES: ReadonlyArray<readonly [string, () => Promise<ReactElement>, string]> = [
+  ["content", () => ContentPage(), "content documents, their version lineage"],
+  ["release", () => ReleasePage(), "frozen manifests, their item lineage"],
+  ["locales", () => LocalesPage(), "translation policy"],
+  ["measurement", () => MeasurementPage(), "analytics connections and metrics snapshots"],
+  ["performance", () => PerformancePage(), "GEO observations, content insights"],
+  ["social", () => SocialPage(), "post drafts, their frozen versions"],
+];
+
+const WITHHELD_PAGES: ReadonlyArray<readonly [string, () => Promise<ReactElement>]> = [
+  ...DEFERRED_PAGES.map(([name, render]) => [name, render] as const),
   ["overview", () => OverviewPage()],
+];
+
+/**
+ * The console routes withhold their reads while sign-in is not configured
+ * and send no request; no page shows a token. The network is the scripted
+ * fictional identity route; nothing is live.
+ */
+const CONSOLE_PAGES: ReadonlyArray<readonly [string, () => Promise<ReactElement>]> = [
+  ...LIVE_PAGES,
+  ...WITHHELD_PAGES,
 ];
 
 const ROUTES = {
@@ -79,8 +92,14 @@ describe("console routes without a configured identity route", () => {
     expect(html).toContain('data-availability-code="blocked"');
     expect(html).toContain(AVAILABILITY_LABELS.blocked);
     expect(html).toContain(SESSION_PENDING_REASON);
-    expect(html).toContain("dispatches no engine read");
     expect(calls).toHaveLength(0);
+  });
+
+  it.each(WITHHELD_PAGES)("%s states that it dispatches no engine read", async (_name, render) => {
+    vi.stubEnv("WMS_IDENTITY_URL", undefined);
+    vi.stubEnv("WMS_ENGINE_URL", undefined);
+    const html = await htmlOf(render);
+    expect(html).toContain("dispatches no engine read");
   });
 });
 
@@ -91,14 +110,36 @@ describe("console routes with a signed-in session", () => {
     await signIn("ada@example.test", "Fictional-Pass-1");
   });
 
-  it.each(CONSOLE_PAGES)("%s stays blocked, names the unwired reads and shows no token", async (_name, render) => {
-    const html = await htmlOf(render);
+  it.each(DEFERRED_PAGES)(
+    "%s stays blocked, names the engine domain it still lacks and shows no token",
+    async (_name, render, domain) => {
+      const html = await htmlOf(render);
+      expect(html).toContain('data-availability-code="blocked"');
+      expect(html).toContain(domain);
+      expect(html).not.toContain(ENGINE_READS_DISCONNECTED_REASON);
+      expect(html).not.toContain("fictional-access-token");
+      expect(html).not.toContain("fictional-refresh-token");
+      expect(html).not.toContain("ada@example.test");
+    },
+  );
+
+  it("the overview names its unwired reads", async () => {
+    const html = await htmlOf(() => OverviewPage());
     expect(html).toContain('data-availability-code="blocked"');
     expect(html).toContain(ENGINE_READS_DISCONNECTED_REASON);
-    expect(html).not.toContain("fictional-access-token");
-    expect(html).not.toContain("fictional-refresh-token");
-    expect(html).not.toContain("ada@example.test");
   });
+
+  it.each(LIVE_PAGES)(
+    "%s stays blocked without a chosen tenant, names the missing tenant and sends no request",
+    async (_name, render) => {
+      const calls = stubIdentityRoute(defaultIdentityAnswers());
+      const html = await htmlOf(render);
+      expect(html).toContain('data-availability-code="blocked"');
+      expect(html).toContain("no selected tenant");
+      expect(html).not.toContain("fictional-access-token");
+      expect(calls).toHaveLength(0);
+    },
+  );
 
   it("the leads route still states the missing Marketing PII permission", async () => {
     const html = await htmlOf(() => LeadsPage());

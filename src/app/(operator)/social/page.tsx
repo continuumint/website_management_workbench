@@ -14,6 +14,9 @@ import { getSession, screenHoldReason } from "@/server/session";
  * explicitly as prose above the blocked state, with no working control,
  * and dispatches nothing.
  */
+const NOT_WIRED_REASON =
+  "The social engine domain — post drafts, their frozen versions, publications and connected accounts — is not wired to this screen yet, so nothing is requested from the engine.";
+
 export default async function SocialPage() {
   const session = await getSession();
   return (
@@ -26,7 +29,7 @@ export default async function SocialPage() {
       <p className="mt-control max-w-prose text-body text-fg-muted">
         {`Authorization note: ${SOCIAL_PUBLICATION_DECISION_NOTE}`}
       </p>
-      <GatewayPendingScreen screen="social" reason={screenHoldReason(session)} />
+      <GatewayPendingScreen screen="social" reason={screenHoldReason(session, NOT_WIRED_REASON)} />
     </>
   );
 }

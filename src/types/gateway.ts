@@ -54,11 +54,13 @@ export type AuthorizedScope = {
 /**
  * Scope derivation outcome. `no-scope` is its own status, never a
  * zero-row/empty-data shape, so callers cannot mistake "outside membership"
- * for "authorized but nothing there".
+ * for "authorized but nothing there". `no-site`: the partition is inside the
+ * membership but records no site, so nothing can be scoped to one.
  */
 export type ScopeResolution =
   | AuthorizedScope
   | { status: "no-scope"; reason: string }
+  | { status: "no-site"; reason: string }
   | { status: "pending-gateway-confirmation"; reason: string };
 /**
  * GatewayClient boundary. Lives in L1 because the lint zones forbid L2

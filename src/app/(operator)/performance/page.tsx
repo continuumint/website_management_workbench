@@ -14,6 +14,9 @@ import { getSession, screenHoldReason } from "@/server/session";
  * flow (engine-side agent actor or approved_by is rejected), and that
  * decision creates no content version and no release.
  */
+const NOT_WIRED_REASON =
+  "The performance engine domain — GEO observations, content insights and enhancement proposals — is not wired to this screen yet, so nothing is requested from the engine.";
+
 export default async function PerformancePage() {
   const session = await getSession();
   return (
@@ -23,7 +26,7 @@ export default async function PerformancePage() {
         title="Performance"
         purpose="GEO observations with their query cohort, locale, surface, citations and the engine-recorded status label, content insights with their baseline and comparison windows plus confounder notes, and enhancement proposals with their decision status, proposed text, limitations and bound insight/baseline versions from the Website Engine. This screen derives no aggregates: an observation's unavailable status renders as that label, never as a zero or a score, and a proposal is accepted only by the signed-in person via the decision flow (approved_by is rejected by the engine); that acceptance creates no version and no release."
       />
-      <GatewayPendingScreen screen="performance" reason={screenHoldReason(session)} />
+      <GatewayPendingScreen screen="performance" reason={screenHoldReason(session, NOT_WIRED_REASON)} />
     </>
   );
 }

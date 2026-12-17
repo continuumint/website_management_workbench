@@ -1,15 +1,59 @@
-import { GatewayPendingScreen } from "@/components/kit/availability-state";
+import type { ReactNode } from "react";
+
+import { DescriptionList } from "@/components/kit/description-list";
+import { Panel } from "@/components/kit/panel";
 import { ScreenHeader } from "@/components/kit/screen-header";
-import { getSession, screenHoldReason } from "@/server/session";
+
+import { readSitesView, type SitesView } from "@/features/sites/read";
+import { getSession } from "@/server/session";
+
+import { engineReadScreen, SiteReadinessPanel } from "../engine-read-screen";
 
 /**
- * L5 — sites / assistant setup screen (plan §5.1). The read surface it will
- * render — active configuration version, approved public knowledge, locales,
- * AI disclosure, lead fields, retention/contact policy and model/provider
- * terms from assistantConfigVersionsBySite, plus blocking siteReadiness
- * gates — is reached only through the pending data seam, so the screen states
- * the blocker instead of showing a config surface no transport can read.
+ * L5 — sites / assistant setup screen (plan §5.1). The site record and its
+ * siteReadiness are read live from the Website Engine for the session's site.
+ * The readiness surface decides the operator-facing state: an open gate
+ * renders blocked with the gate name visible and is never worked around.
  */
+
+const MONO = "font-mono text-meta";
+
+function mono(value: string | null): ReactNode {
+  return value === null ? null : <span className={MONO}>{value}</span>;
+}
+
+function SiteRecord({ view }: { view: SitesView }) {
+  const { site } = view;
+  return (
+    <>
+      <Panel title="Site record" eyebrow="Website Engine" className="mt-card">
+        <DescriptionList
+          items={[
+            { term: "Site", detail: mono(site.siteUuid) },
+            { term: "Tenant", detail: mono(site.tenantUuid) },
+            { term: "Origin", detail: site.origin },
+            {
+              term: "Allowed locales",
+              detail: site.allowedLocales.recorded
+                ? site.allowedLocales.values.length === 0
+                  ? "none"
+                  : site.allowedLocales.values.join(", ")
+                : null,
+            },
+            { term: "Source locale", detail: site.sourceLocale },
+            { term: "Authority mode", detail: site.authorityMode },
+            { term: "Active configuration version", detail: mono(site.activeConfigVersionUuid) },
+            { term: "Revision", detail: site.revision },
+            { term: "Updated by", detail: site.updatedBy },
+            { term: "Updated at", detail: site.updatedAt },
+          ]}
+        />
+      </Panel>
+      <SiteReadinessPanel readiness={view.readiness} className="mt-card" />
+    </>
+  );
+}
+
 export default async function SitesPage() {
   const session = await getSession();
   return (
@@ -17,9 +61,14 @@ export default async function SitesPage() {
       <ScreenHeader
         eyebrow="Lead pilot"
         title="Sites / assistant setup"
-        purpose="Operator setup shows the active configuration version, approved public knowledge, supported locales, AI disclosure, contact purpose, minimal lead fields, retention policy, model/provider terms, abuse controls, evaluation result and fallback route — with the Marketing certification gates named whenever they are open. None of it renders until this screen's engine reads are connected."
+        purpose="The site record — origin, allowed and source locales, authority mode and the active assistant configuration version — and its readiness from the Website Engine: configuration version state, Marketing connection state, intake certification and the open gates. An open gate renders blocked with its name; a green connection indicator elsewhere is never taken as certification."
       />
-      <GatewayPendingScreen screen="sites-assistant" reason={screenHoldReason(session)} />
+      {await engineReadScreen({
+        screen: "sites-assistant",
+        session,
+        read: (input) => readSitesView(input),
+        render: (view) => <SiteRecord view={view} />,
+      })}
     </>
   );
 }

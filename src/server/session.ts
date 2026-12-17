@@ -347,8 +347,9 @@ export function landingPath(
   return tenant === null ? "/scope" : (resumablePath(requested) ?? "/overview");
 }
 
-export function screenHoldReason(session: Session): string {
+/** Why a screen withholds its reads: `unwired` names what a signed-in session is still missing on it. */
+export function screenHoldReason(session: Session, unwired = ENGINE_READS_DISCONNECTED_REASON): string {
   if (session.status === "pending") return session.reason;
-  if (session.status === "signed-in") return ENGINE_READS_DISCONNECTED_REASON;
+  if (session.status === "signed-in") return unwired;
   return NO_SESSION_REASON;
 }

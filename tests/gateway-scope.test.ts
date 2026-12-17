@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { PendingGatewayClient } from "@/clients/gateway";
 import { FixtureGatewayClient } from "@/clients/gateway-fixture";
-import { resolveTenantSiteScope } from "@/server/gateway-scope";
+import { resolveTenantScope, resolveTenantSiteScope } from "@/server/gateway-scope";
 import {
   type GatewayClient,
   GatewayPendingError,
@@ -145,5 +145,45 @@ describe("resolveTenantSiteScope", () => {
         requested: { partitionId: "part-a", siteUuid: "site-1" },
       }),
     ).rejects.toThrow("connection refused");
+  });
+});
+
+describe("resolveTenantScope", () => {
+  it("authorizes the first site the partition's membership records", async () => {
+    const result = await resolveTenantScope({ client: fixture, actor, partitionId: "part-a" });
+    expect(result).toEqual({
+      status: "authorized",
+      partitionId: "part-a",
+      tenantUuid: "tenant-a",
+      siteUuid: "site-1",
+      capabilities: ["lead-operator"],
+    });
+  });
+
+  it("yields no site for a partition whose membership records none, and no scope", async () => {
+    const siteless = new FixtureGatewayClient({
+      claims: { [actor]: { subject: actor, capabilities: ["lead-operator"] } },
+      memberships: { [actor]: [{ partitionId: "part-c", tenantUuid: "tenant-c", siteUuids: [] }] },
+    });
+    const result = await resolveTenantScope({ client: siteless, actor, partitionId: "part-c" });
+    assert(result.status === "no-site");
+    expect(result.reason).toContain("part-c");
+    expect("siteUuid" in result).toBe(false);
+  });
+
+  it("rejects a partition outside the membership read", async () => {
+    const result = await resolveTenantScope({ client: fixture, actor, partitionId: "evil-part" });
+    assert(result.status === "no-scope");
+    expect(result.reason).toContain("evil-part");
+  });
+
+  it("stays pending instead of authorizing when the gateway contract is unconfirmed", async () => {
+    const result = await resolveTenantScope({
+      client: new PendingGatewayClient(),
+      actor,
+      partitionId: "part-a",
+    });
+    assert(result.status === "pending-gateway-confirmation");
+    expect("siteUuid" in result).toBe(false);
   });
 });

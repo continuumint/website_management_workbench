@@ -10,6 +10,9 @@ import { getSession, screenHoldReason } from "@/server/session";
  * writes stay engine-side; this screen dispatches nothing and renders the
  * blocked state until its engine reads are connected.
  */
+const NOT_WIRED_REASON =
+  "The locales engine domain — the site's translation policy and the artifacts generated from it — is not wired to this screen yet, so nothing is requested from the engine.";
+
 export default async function LocalesPage() {
   const session = await getSession();
   return (
@@ -19,7 +22,7 @@ export default async function LocalesPage() {
         title="Locales"
         purpose="The site's translation policy (required and optional locales with the engine's own locale counts) and the artifacts the engine generated from the active policy, each with its locale, content hash and provenance, from the Website Engine."
       />
-      <GatewayPendingScreen screen="locales" reason={screenHoldReason(session)} />
+      <GatewayPendingScreen screen="locales" reason={screenHoldReason(session, NOT_WIRED_REASON)} />
     </>
   );
 }

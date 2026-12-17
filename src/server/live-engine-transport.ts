@@ -35,7 +35,7 @@ import {
   translationPolicyForSiteQuery,
 } from "@/gql/documents";
 import { engineUrl } from "@/server/engine";
-import { signedInCall } from "@/server/session";
+import { NO_SESSION_REASON, signedInCall } from "@/server/session";
 import type { EngineReadTransport, TransportResult } from "@/types/engine-transport";
 
 const CALL_TIMEOUT_MS = 15_000;
@@ -232,13 +232,30 @@ export class LiveEngineReadTransport implements EngineReadTransport {
   }
 }
 
-/** The live transport of the signed-in session and its chosen tenant; null without either. */
-export async function signedInEngineReadTransport(): Promise<LiveEngineReadTransport | null> {
+/**
+ * The live transport of the signed-in session and its chosen tenant, or the
+ * one reason none can be built: no signed-in session, no selected tenant to
+ * read within (the Part-Id), or no configured engine route.
+ */
+export async function signedInEngineReadTransport(): Promise<
+  { transport: LiveEngineReadTransport } | { reason: string }
+> {
   const call = await signedInCall();
-  if (call === null || call.tenant === null) return null;
-  return new LiveEngineReadTransport({
-    url: engineUrl(),
-    accessToken: call.accessToken,
-    partId: call.tenant,
-  });
+  if (call === null) return { reason: NO_SESSION_REASON };
+  if (call.tenant === null) {
+    return { reason: "The session has no selected tenant, so there is no Part-Id to read within; choose a tenant first." };
+  }
+  let url: string;
+  try {
+    url = engineUrl();
+  } catch (error) {
+    return { reason: error instanceof Error ? error.message : String(error) };
+  }
+  return {
+    transport: new LiveEngineReadTransport({
+      url,
+      accessToken: call.accessToken,
+      partId: call.tenant,
+    }),
+  };
 }

@@ -2,9 +2,9 @@
  * Test fixtures — fictional, labeled engine read transport implementations
  * (plan §10: no fictional production data escapes into application code).
  *
- * The fixture transport backs tests only; it is the ONLY implementation of
- * the {@link EngineReadTransport} seam because the transport stays PENDING
- * in application code. Every value below is clearly fictional: site
+ * The fixture transports back tests only; the live implementation of the
+ * {@link EngineReadTransport} seam is `LiveEngineReadTransport` in src/server.
+ * Every value below is clearly fictional: site
  * `fictional.example`, fictional UUIDs, fictional engine timestamps. No
  * real PII is ever present.
  */

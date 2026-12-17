@@ -10,6 +10,9 @@ import { getSession, screenHoldReason } from "@/server/session";
  * the signed-in person's identity; approved_by is rejected by the engine
  * and this screen states that explicitly with no working control.
  */
+const NOT_WIRED_REASON =
+  "The content engine domain — content documents, their version lineage and the decision request queue — is not wired to this screen yet, so nothing is requested from the engine.";
+
 export default async function ContentPage() {
   const session = await getSession();
   return (
@@ -20,7 +23,7 @@ export default async function ContentPage() {
         note={`Review note: ${DECISION_IDENTITY_NOTE}`}
         purpose="Content documents, version lineage (locale and content hash per version) and the human review queue from the Website Engine, per site. Review requests name their subject and requester; this phase reads them and dispatches nothing."
       />
-      <GatewayPendingScreen screen="content" reason={screenHoldReason(session)} />
+      <GatewayPendingScreen screen="content" reason={screenHoldReason(session, NOT_WIRED_REASON)} />
     </>
   );
 }

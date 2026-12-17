@@ -78,7 +78,7 @@ import type {
 } from "@/gql/documents";
 
 export const ENGINE_TRANSPORT_PENDING_REASON =
-  "The engine read transport is not wired: no dispatch client for the pinned read surface exists in this phase (plan §3), so the seam stays pending. It is implemented by fictional fixtures in tests only.";
+  "The engine read transport in use is a pending alternative that dispatches no read; the live transport of the signed-in session never raises this marker.";
 
 export class EngineTransportPendingError extends Error {
   constructor() {
