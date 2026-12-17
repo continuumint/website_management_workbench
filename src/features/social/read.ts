@@ -20,7 +20,13 @@ import type {
   SocialPublication,
 } from "@/gql/documents";
 import { readEngineOperation } from "@/server/engine-read";
-import { engineOutcomeAvailability, recordedJson, recordedList, type FeatureRead } from "@/lib/read-outcome";
+import {
+  combineAvailabilities,
+  engineOutcomeAvailability,
+  recordedJson,
+  recordedList,
+  type FeatureRead,
+} from "@/lib/read-outcome";
 
 /**
  * The engine constrains the social platform to linkedin | x | bluesky and
@@ -309,4 +315,38 @@ export async function readSocialAccountsView(input: {
   }
   const rows = listRows.map(accountViewFor);
   return { availability: null, data: { rows, returnedRows: rows.length } };
+}
+
+export type SocialView = {
+  drafts: SocialDraftsView;
+  accounts: SocialAccountsView;
+};
+
+/**
+ * The social-screen view as the index page shows it: the post drafts and
+ * the connected accounts of the site. Per-draft versions and per-version
+ * publications hang off a chosen draft/version and stay on a future
+ * subpage; this page only renders the top-level lists.
+ */
+export async function readSocialView(input: {
+  scope: AuthorizedScope;
+  transport: EngineReadTransport;
+}): Promise<FeatureRead<SocialView>> {
+  const [draftsRead, accountsRead] = await Promise.all([
+    readSocialPostDraftsView(input),
+    readSocialAccountsView(input),
+  ]);
+  if (draftsRead.data === null) {
+    return { availability: draftsRead.availability, data: null };
+  }
+  if (accountsRead.data === null) {
+    return { availability: accountsRead.availability, data: null };
+  }
+  return {
+    availability: combineAvailabilities([
+      draftsRead.availability,
+      accountsRead.availability,
+    ]),
+    data: { drafts: draftsRead.data, accounts: accountsRead.data },
+  };
 }

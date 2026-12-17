@@ -22,7 +22,7 @@ export type GatewayMembership = {
   /** Part-Id of an authorized partition (kickoff §4.5 item 3). */
   partitionId: string;
   tenantUuid: string;
-  /** Sites inside the partition the principal may act on; empty until the engine's sites contract lands. */
+  /** Sites inside the partition the principal may act on, as the engine's `siteList` read records them. */
   siteUuids: readonly string[];
 };
 

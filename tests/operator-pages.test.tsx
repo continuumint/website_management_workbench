@@ -23,7 +23,6 @@ import ScopePage from "@/app/scope/page";
 import SignInPage from "@/app/(auth)/sign-in/page";
 import SignInMfaPage from "@/app/(auth)/sign-in/mfa/page";
 import {
-  ENGINE_READS_DISCONNECTED_REASON,
   MFA_MESSAGES,
   selectTenant,
   SESSION_PENDING_REASON,
@@ -32,25 +31,20 @@ import {
 } from "@/server/session";
 import { AVAILABILITY_LABELS } from "@/types/availability";
 
-/** The three lead-pilot screens whose engine reads are wired live (tests/operator-live-screens.test.tsx covers their reads). */
+/** The console screens whose engine reads are wired live (tests/operator-live-screens.test.tsx covers their reads). */
 const LIVE_PAGES: ReadonlyArray<readonly [string, () => Promise<ReactElement>]> = [
   ["sites", () => SitesPage()],
   ["leads", () => LeadsPage()],
   ["connections", () => ConnectionsPage()],
-];
-
-/** The screens still on their pending placeholder, each with the engine domain it still lacks. */
-const DEFERRED_PAGES: ReadonlyArray<readonly [string, () => Promise<ReactElement>, string]> = [
-  ["content", () => ContentPage(), "content documents, their version lineage"],
-  ["release", () => ReleasePage(), "frozen manifests, their item lineage"],
-  ["locales", () => LocalesPage(), "translation policy"],
-  ["measurement", () => MeasurementPage(), "analytics connections and metrics snapshots"],
-  ["performance", () => PerformancePage(), "GEO observations, content insights"],
-  ["social", () => SocialPage(), "post drafts, their frozen versions"],
+  ["content", () => ContentPage()],
+  ["release", () => ReleasePage()],
+  ["locales", () => LocalesPage()],
+  ["measurement", () => MeasurementPage()],
+  ["performance", () => PerformancePage()],
+  ["social", () => SocialPage()],
 ];
 
 const WITHHELD_PAGES: ReadonlyArray<readonly [string, () => Promise<ReactElement>]> = [
-  ...DEFERRED_PAGES.map(([name, render]) => [name, render] as const),
   ["overview", () => OverviewPage()],
 ];
 
@@ -108,25 +102,6 @@ describe("console routes with a signed-in session", () => {
     for (const [name, value] of Object.entries(ROUTES)) vi.stubEnv(name, value);
     stubIdentityRoute(defaultIdentityAnswers());
     await signIn("ada@example.test", "Fictional-Pass-1");
-  });
-
-  it.each(DEFERRED_PAGES)(
-    "%s stays blocked, names the engine domain it still lacks and shows no token",
-    async (_name, render, domain) => {
-      const html = await htmlOf(render);
-      expect(html).toContain('data-availability-code="blocked"');
-      expect(html).toContain(domain);
-      expect(html).not.toContain(ENGINE_READS_DISCONNECTED_REASON);
-      expect(html).not.toContain("fictional-access-token");
-      expect(html).not.toContain("fictional-refresh-token");
-      expect(html).not.toContain("ada@example.test");
-    },
-  );
-
-  it("the overview names its unwired reads", async () => {
-    const html = await htmlOf(() => OverviewPage());
-    expect(html).toContain('data-availability-code="blocked"');
-    expect(html).toContain(ENGINE_READS_DISCONNECTED_REASON);
   });
 
   it.each(LIVE_PAGES)(

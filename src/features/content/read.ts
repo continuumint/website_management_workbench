@@ -254,3 +254,42 @@ export async function readDecisionQueueView(input: {
   };
 }
 
+export type ContentView = {
+  documents: DocumentListView;
+  decisions: DecisionQueueView;
+};
+
+/**
+ * The content-screen view as the index page shows it: the document list and
+ * the decision queue of the authorized site. Per-document version lineage
+ * hangs off a chosen document and stays on a future subpage.
+ */
+export async function readContentView(input: {
+  scope: AuthorizedScope;
+  transport: EngineReadTransport;
+}): Promise<FeatureRead<ContentView>> {
+  const [documentsRead, decisionsRead] = await Promise.all([
+    readContentDocumentsView(input),
+    readDecisionQueueView(input),
+  ]);
+  if (documentsRead.data === null) {
+    return {
+      availability: documentsRead.availability,
+      data: null,
+    };
+  }
+  if (decisionsRead.data === null) {
+    return {
+      availability: decisionsRead.availability,
+      data: null,
+    };
+  }
+  return {
+    availability: combineAvailabilities([
+      documentsRead.availability,
+      decisionsRead.availability,
+    ]),
+    data: { documents: documentsRead.data, decisions: decisionsRead.data },
+  };
+}
+

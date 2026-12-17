@@ -270,3 +270,46 @@ export async function readReleaseManifestDetail(input: {
   };
 }
 
+export type ReleaseView = {
+  manifests: ManifestListView;
+  /**
+   * `null` when no manifest is recorded for the site, so the detail panels
+   * stay hidden and the screen reads as authorized-empty.
+   */
+  detail: ReleaseManifestDetailView | null;
+};
+
+/**
+ * The release-screen view as the index page shows it: the manifest list, and
+ * the items + deploy runs of the first manifest. A partition with one
+ * frozen manifest renders both; an empty list renders the empty state
+ * without a phantom detail.
+ */
+export async function readReleaseView(input: {
+  scope: AuthorizedScope;
+  transport: EngineReadTransport;
+}): Promise<FeatureRead<ReleaseView>> {
+  const listRead = await readReleaseManifestsView(input);
+  if (listRead.data === null) {
+    return { availability: listRead.availability, data: null };
+  }
+  const firstManifest = listRead.data.rows[0];
+  if (firstManifest === undefined || firstManifest.manifestUuid === null) {
+    return {
+      availability: listRead.availability,
+      data: { manifests: listRead.data, detail: null },
+    };
+  }
+  const detailRead = await readReleaseManifestDetail({
+    ...input,
+    manifestUuid: firstManifest.manifestUuid,
+  });
+  return {
+    availability: combineAvailabilities([listRead.availability, detailRead.availability]),
+    data: {
+      manifests: listRead.data,
+      detail: detailRead.data,
+    },
+  };
+}
+

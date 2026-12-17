@@ -1,7 +1,16 @@
-import { GatewayPendingScreen } from "@/components/kit/availability-state";
 import { ScreenHeader } from "@/components/kit/screen-header";
-import { SOCIAL_PUBLICATION_DECISION_NOTE } from "@/features/social/read";
-import { getSession, screenHoldReason } from "@/server/session";
+import {
+  readSocialView,
+  SOCIAL_PUBLICATION_DECISION_NOTE,
+  type SocialView,
+} from "@/features/social/read";
+import {
+  SocialAccountsPanel,
+  SocialPostDraftsPanel,
+} from "@/features/social/panels";
+import { getSession } from "@/server/session";
+
+import { engineReadScreen } from "../engine-read-screen";
 
 /**
  * L5 — social screen (W-07 preview, contract v0.7). Read paths only: post
@@ -11,11 +20,18 @@ import { getSession, screenHoldReason } from "@/server/session";
  * socialPostVersionsByDraft, socialPublicationsByVersion and
  * socialAccountsBySite. Publishing stays the human decision recorded under
  * the signed-in person via the decision flow; this screen states that
- * explicitly as prose above the blocked state, with no working control,
- * and dispatches nothing.
+ * explicitly as prose above the wired reads, with no working control, and
+ * dispatches nothing beyond the authorized reads.
  */
-const NOT_WIRED_REASON =
-  "The social engine domain — post drafts, their frozen versions, publications and connected accounts — is not wired to this screen yet, so nothing is requested from the engine.";
+
+function SocialBody({ view }: { view: SocialView }) {
+  return (
+    <>
+      <SocialPostDraftsPanel view={view.drafts} />
+      <SocialAccountsPanel view={view.accounts} />
+    </>
+  );
+}
 
 export default async function SocialPage() {
   const session = await getSession();
@@ -29,7 +45,12 @@ export default async function SocialPage() {
       <p className="mt-control max-w-prose text-body text-fg-muted">
         {`Authorization note: ${SOCIAL_PUBLICATION_DECISION_NOTE}`}
       </p>
-      <GatewayPendingScreen screen="social" reason={screenHoldReason(session, NOT_WIRED_REASON)} />
+      {await engineReadScreen({
+        screen: "social",
+        session,
+        read: (input) => readSocialView(input),
+        render: (view) => <SocialBody view={view} />,
+      })}
     </>
   );
 }

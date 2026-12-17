@@ -12,16 +12,37 @@ import {
 } from "./stubs/identity-route";
 import type { FetchCall } from "./stubs/fetch-route";
 import {
+  FICTIONAL_ANALYTICS_CONNECTIONS,
+  FICTIONAL_ARTIFACTS,
+  FICTIONAL_CONTENT_DOCUMENTS,
+  FICTIONAL_CONTENT_INSIGHTS,
+  FICTIONAL_DECISION_REQUESTS,
+  FICTIONAL_DEPLOY_RUNS,
+  FICTIONAL_ENHANCEMENT_PROPOSALS,
+  FICTIONAL_GEO_OBSERVATIONS,
+  FICTIONAL_INSIGHT_EVIDENCE,
   FICTIONAL_LEAD_HANDOFFS,
   FICTIONAL_MARKETING_CONNECTIONS,
+  FICTIONAL_METRICS_SNAPSHOTS,
   FICTIONAL_NOT_READY_READINESS,
   FICTIONAL_OPEN_GATES,
   FICTIONAL_READY_READINESS,
+  FICTIONAL_RELEASE_ITEMS,
+  FICTIONAL_RELEASE_MANIFEST,
   FICTIONAL_SITE,
+  FICTIONAL_SOCIAL_ACCOUNTS,
+  FICTIONAL_SOCIAL_DRAFTS,
+  FICTIONAL_TRANSLATION_POLICY,
 } from "./fixtures/engine-transport.fixture";
 import ConnectionsPage from "@/app/(operator)/connections/page";
+import ContentPage from "@/app/(operator)/content/page";
 import LeadsPage from "@/app/(operator)/leads/page";
+import LocalesPage from "@/app/(operator)/locales/page";
+import MeasurementPage from "@/app/(operator)/measurement/page";
+import PerformancePage from "@/app/(operator)/performance/page";
+import ReleasePage from "@/app/(operator)/release/page";
 import SitesPage from "@/app/(operator)/sites/page";
+import SocialPage from "@/app/(operator)/social/page";
 import { IdentityGatewayClient } from "@/server/identity-gateway";
 import { selectTenant, signIn } from "@/server/session";
 
@@ -36,7 +57,26 @@ const PAGES: ReadonlyArray<readonly [string, () => Promise<ReactElement>]> = [
   ["sites", () => SitesPage()],
   ["leads", () => LeadsPage()],
   ["connections", () => ConnectionsPage()],
+  ["content", () => ContentPage()],
+  ["release", () => ReleasePage()],
+  ["locales", () => LocalesPage()],
+  ["measurement", () => MeasurementPage()],
+  ["performance", () => PerformancePage()],
+  ["social", () => SocialPage()],
 ];
+
+/** The first engine operation each wired page hits, for the FORBIDDEN test. */
+const FORBIDDEN_FIELD: Record<string, string> = {
+  sites: "site",
+  leads: "leadHandoffList",
+  connections: "marketingConnectionsBySite",
+  content: "contentDocumentList",
+  release: "releaseManifestList",
+  locales: "translationPolicyForSite",
+  measurement: "analyticsConnectionList",
+  performance: "geoObservationList",
+  social: "socialPostDraftsBySite",
+};
 
 const SITE = FICTIONAL_SITE.siteUuid!;
 
@@ -60,6 +100,74 @@ function readyEngine(): Record<string, Response> {
       FICTIONAL_MARKETING_CONNECTIONS,
     ),
     leadHandoffList: listAnswer("leadHandoffList", "leadHandoffList", FICTIONAL_LEAD_HANDOFFS),
+    contentDocumentList: listAnswer(
+      "contentDocumentList",
+      "contentDocumentList",
+      FICTIONAL_CONTENT_DOCUMENTS,
+    ),
+    decisionRequestList: listAnswer(
+      "decisionRequestList",
+      "decisionRequestList",
+      FICTIONAL_DECISION_REQUESTS,
+    ),
+    translationPolicyForSite: content({
+      translationPolicyForSite: FICTIONAL_TRANSLATION_POLICY,
+    }),
+    artifactList: listAnswer("artifactList", "artifactList", FICTIONAL_ARTIFACTS),
+    analyticsConnectionList: listAnswer(
+      "analyticsConnectionList",
+      "analyticsConnectionList",
+      FICTIONAL_ANALYTICS_CONNECTIONS,
+    ),
+    metricsSnapshotList: listAnswer(
+      "metricsSnapshotList",
+      "metricsSnapshotList",
+      FICTIONAL_METRICS_SNAPSHOTS,
+    ),
+    geoObservationList: listAnswer(
+      "geoObservationList",
+      "geoObservationList",
+      FICTIONAL_GEO_OBSERVATIONS,
+    ),
+    contentInsightList: listAnswer(
+      "contentInsightList",
+      "contentInsightList",
+      FICTIONAL_CONTENT_INSIGHTS,
+    ),
+    insightEvidenceForInsight: content({
+      insightEvidenceForInsight: FICTIONAL_INSIGHT_EVIDENCE,
+    }),
+    enhancementProposalList: listAnswer(
+      "enhancementProposalList",
+      "enhancementProposalList",
+      FICTIONAL_ENHANCEMENT_PROPOSALS,
+    ),
+    releaseManifestList: listAnswer(
+      "releaseManifestList",
+      "releaseManifestList",
+      [FICTIONAL_RELEASE_MANIFEST],
+    ),
+    releaseManifest: content({ releaseManifest: FICTIONAL_RELEASE_MANIFEST }),
+    releaseItemsByManifest: listAnswer(
+      "releaseItemsByManifest",
+      "releaseItemList",
+      FICTIONAL_RELEASE_ITEMS,
+    ),
+    deployRunsByManifest: listAnswer(
+      "deployRunsByManifest",
+      "deployRunList",
+      FICTIONAL_DEPLOY_RUNS,
+    ),
+    socialPostDraftsBySite: listAnswer(
+      "socialPostDraftsBySite",
+      "socialPostDraftList",
+      FICTIONAL_SOCIAL_DRAFTS,
+    ),
+    socialAccountsBySite: listAnswer(
+      "socialAccountsBySite",
+      "socialAccountConnectionList",
+      FICTIONAL_SOCIAL_ACCOUNTS,
+    ),
   };
 }
 
@@ -125,12 +233,15 @@ afterEach(() => {
 });
 
 describe("screens whose tenant records no site", () => {
-  it.each(PAGES)("%s renders not-connected and sends no engine read", async (_name, render) => {
-    const { identity, engine } = stubStack(() => content({}));
+  it.each(PAGES)("%s renders not-connected when the engine lists no site for the tenant", async (_name, render) => {
+    const { identity, engine } = stubStack((operation) =>
+      operation === "siteList" ? listAnswer("siteList", "siteList", []) : content({}),
+    );
     const html = await htmlOf(render);
     expect(html).toContain('data-availability-code="not-connected"');
     expect(html).toContain("No site is recorded for tenant tenant-b");
-    expect(engine).toHaveLength(0);
+    expect(engine).toHaveLength(1);
+    expect(engine[0]?.body.query).toMatch(/^query SiteListQuery\(/);
     expect(identity.some((call) => call.query.includes("activeTenants") && call.headers["Part-Id"] === "tenant-b")).toBe(true);
   });
 });
@@ -197,6 +308,67 @@ describe("screens reading the recorded site", () => {
     expect(html).toContain("1 mapping");
     expect(html).not.toContain('data-availability-code=');
   });
+
+  it("content renders documents and decisions when the engine answers both lists", async () => {
+    const html = await htmlOf(() => ContentPage());
+    expect(html).toContain("Fictional getting started");
+    expect(html).toContain("fictional-getting-started");
+    expect(html).toContain("Fictional pricing");
+    expect(html).toContain("localeContent");
+    expect(html).toContain("recorded under the signed-in person");
+    expect(html).toContain("approved_by is rejected");
+    expect(html).not.toContain('data-availability-code=');
+  });
+
+  it("release renders manifests and the detail of the first one", async () => {
+    const html = await htmlOf(() => ReleasePage());
+    expect(html).toContain("fictional winter release");
+    expect(html).toContain("version-fictional-0001");
+    expect(html).toContain("deploy-run-fictional-0001");
+    expect(html).toContain("approved_by is rejected");
+    expect(html).not.toContain('data-availability-code=');
+  });
+
+  it("locales renders the policy and its generated artifacts", async () => {
+    const html = await htmlOf(() => LocalesPage());
+    expect(html).toContain("policy-fictional-0001");
+    expect(html).toContain("de-DE, fr-FR");
+    expect(html).toContain("artifact-fictional-0001");
+    expect(html).toContain("generated from policy policy-fictional-0001");
+    expect(html).not.toContain('data-availability-code=');
+  });
+
+  it("measurement renders analytics connections and metrics snapshots", async () => {
+    const html = await htmlOf(() => MeasurementPage());
+    expect(html).toContain("connection-fictional-0001");
+    expect(html).toContain("ga4-fixture-source");
+    expect(html).toContain("credential reference credential-ref-fixture-0001");
+    expect(html).toContain("snapshot-fictional-0001");
+    expect(html).toContain("not certified");
+    expect(html).toContain("bing-fixture-source");
+    expect(html).not.toContain('data-availability-code=');
+  });
+
+  it("performance renders GEO observations, insights and proposals", async () => {
+    const html = await htmlOf(() => PerformancePage());
+    expect(html).toContain("observation-fictional-0001");
+    expect(html).toContain("unavailable");
+    expect(html).toContain("insight-fictional-0001");
+    expect(html).toContain("metrics_snapshot");
+    expect(html).toContain("proposal-fictional-0001");
+    expect(html).toContain("proposed text: surface the maintenance window");
+    expect(html).not.toContain('data-availability-code=');
+  });
+
+  it("social renders drafts and connected accounts", async () => {
+    const html = await htmlOf(() => SocialPage());
+    expect(html).toContain("draft-fictional-social-0001");
+    expect(html).toContain("Fictional launch note");
+    expect(html).toContain("@fictional-example");
+    expect(html).toContain("credential reference: vault-credential-fictional-0001");
+    expect(html).toContain("mastodon (not one of the linked platforms");
+    expect(html).not.toContain('data-availability-code=');
+  });
 });
 
 describe("engine answers", () => {
@@ -242,7 +414,7 @@ describe("engine answers", () => {
   });
 
   it.each(PAGES)("%s renders permission-denied on a FORBIDDEN answer, never empty", async (_name, render) => {
-    const field = { sites: "site", leads: "leadHandoffList", connections: "marketingConnectionsBySite" }[_name]!;
+    const field = FORBIDDEN_FIELD[_name]!;
     stubStack((operation) => (operation === field ? refusedWith(field, "FORBIDDEN") : content({})));
     const html = await htmlOf(render);
     expect(html).toContain('data-availability-code="permission-denied"');

@@ -1,6 +1,15 @@
-import { GatewayPendingScreen } from "@/components/kit/availability-state";
 import { ScreenHeader } from "@/components/kit/screen-header";
-import { getSession, screenHoldReason } from "@/server/session";
+import {
+  readMeasurementView,
+  type MeasurementView,
+} from "@/features/measurement/read";
+import {
+  AnalyticsConnectionsPanel,
+  MetricsSnapshotsPanel,
+} from "@/features/measurement/panels";
+import { getSession } from "@/server/session";
+
+import { engineReadScreen } from "../engine-read-screen";
 
 /**
  * L5 — measurement screen (W-06 preview, contract v0.5). Own route rather
@@ -11,8 +20,19 @@ import { getSession, screenHoldReason } from "@/server/session";
  * complete=false, names its missing sources, and renders windows and data
  * as not available, never as zeros or invented aggregates.
  */
-const NOT_WIRED_REASON =
-  "The measurement engine domain — analytics connections and metrics snapshots — is not wired to this screen yet, so nothing is requested from the engine.";
+
+function MeasurementBody({ view }: { view: MeasurementView }) {
+  return (
+    <>
+      {view.connections === null ? null : (
+        <AnalyticsConnectionsPanel view={view.connections} />
+      )}
+      {view.snapshots === null ? null : (
+        <MetricsSnapshotsPanel view={view.snapshots} />
+      )}
+    </>
+  );
+}
 
 export default async function MeasurementPage() {
   const session = await getSession();
@@ -23,7 +43,12 @@ export default async function MeasurementPage() {
         title="Measurement"
         purpose="Analytics connections (source, property and a credential reference; a credential ref is a pointer name, never a secret) and the metrics snapshots they back, with each snapshot's window, timezone, completeness and missing sources from the Website Engine. This screen derives no aggregates: a snapshot's data is only ever shown as the recorded engine payload, labeled not a certified aggregate, and an incomplete snapshot's window renders as not available, never as zero."
       />
-      <GatewayPendingScreen screen="measurement" reason={screenHoldReason(session, NOT_WIRED_REASON)} />
+      {await engineReadScreen({
+        screen: "measurement",
+        session,
+        read: (input) => readMeasurementView(input),
+        render: (view) => <MeasurementBody view={view} />,
+      })}
     </>
   );
 }
