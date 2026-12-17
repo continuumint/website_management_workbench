@@ -82,7 +82,7 @@ export function AvailabilityNotice({
 }
 
 /**
- * L3 kit — the blocked screen state while the session is pending (W-01).
+ * L3 kit — the blocked screen state while a screen's reads are withheld (W-01).
  * Lives beside AvailabilityState so the kit stays a single import surface:
  * kit modules never import one another (L3 zone). Renders the mapped
  * `gateway-confirmation-pending` state for the screen with the session reason
@@ -99,7 +99,7 @@ export function AvailabilityNotice({
   const pending = screenAvailability(screen, { kind: "gateway-confirmation-pending" });
   if (pending === null) {
     throw new Error(
-      `Screen "${screen}" must map the gateway-confirmation-pending trigger; a pending session may never render as content.`,
+      `Screen "${screen}" must map the gateway-confirmation-pending trigger; a withheld screen may never render as content.`,
     );
   }
   return (
@@ -109,9 +109,8 @@ export function AvailabilityNotice({
         detail={pending.detail}
         note={
           <>
-            {reason} While the session is pending this screen dispatches no engine read: the
-            transport seam is not wired, and it is exercised only by fictional, labeled fixture
-            tests.
+            {reason} This screen dispatches no engine read: the transport seam is not wired, and
+            it is exercised only by fictional, labeled fixture tests.
           </>
         }
       />

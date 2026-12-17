@@ -36,10 +36,10 @@ const layerZones = [
     target,
     from: HIGHER_THAN_L1,
   })),
-  ...["./src/server", "./src/clients"].map((target) => ({
-    target,
-    from: [...HIGHER_THAN_L2, "./src/server/**", "./src/clients/**"],
-  })),
+  // The two L2 folders stay closed to each other; server modules may import
+  // one another (the session reads the identity client).
+  { target: "./src/server", from: [...HIGHER_THAN_L2, "./src/clients/**"] },
+  { target: "./src/clients", from: [...HIGHER_THAN_L2, "./src/server/**"] },
   {
     target: "./src/components",
     from: [...HIGHER_THAN_L2, "./src/server/**", "./src/clients/**"],

@@ -1,267 +1,342 @@
 import "server-only";
 
-/**
- * L2 session (server-only).
- *
- * The legacy `getSession` keeps returning a `PendingSession` so every
- * operator screen continues to render the documented pending-gateway-
- * confirmation state until phase 2 wires the seven GW-Cx confirmations.
- *
- * The phase-1 minimal path lives alongside it as `getSessionDetailed`,
- * `signIn`, and `signOut`. The sign-in page and the overview screen use
- * those; every other operator screen still uses `getSession`.
- *
- * The session cookie value is HMAC-signed JSON, never the raw JWT, so the
- * gateway access token never reaches browser JavaScript, serialized
- * props, URLs, logs or local storage (plan §6).
- */
+import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { cookies, headers } from "next/headers";
 
-import { cookies } from "next/headers";
+import {
+  activeTenants,
+  login,
+  loginWithMfa,
+  logout,
+  refreshToken,
+  type IdentityFailure,
+  type IdentityResult,
+  type MfaFactor,
+  type TenantPage,
+  type TokenPair,
+} from "@/server/identity";
+import { resumablePath } from "@/lib/return-to";
+import { MFA_COOKIE, SESSION_COOKIE } from "@/lib/session-cookie";
 
-import type { ScopeRef } from "@/types/gateway";
-
-export const SESSION_COOKIE = "wb_session";
+const IV_LENGTH = 12;
+const TAG_LENGTH = 16;
+const KEY_LENGTH = 32;
+const REFRESH_AHEAD_MS = 60_000;
+/** The identity engine keeps the one-time sign-in token for five minutes. */
+const MFA_COOKIE_MAX_AGE_SECONDS = 300;
+const COOKIE_ATTRIBUTES = { httpOnly: true, sameSite: "lax", path: "/" } as const;
 
 export const SESSION_PENDING_REASON =
-  "Session design is pending Phase-0 gateway confirmation (kickoff §4.5 items 1-3): sign-in operation, claim and capability mapping, and membership enumeration are unconfirmed.";
+  "WMS_IDENTITY_URL and WMS_ENGINE_URL are not both set, so sign-in is not configured and no identity request is sent.";
 
-export type PendingSession = {
-  status: "pending-gateway-confirmation";
-  reason: string;
+export const SIGN_IN_MESSAGES: Record<IdentityFailure, string> = {
+  rejected: "Email or password was not accepted.",
+  unreachable: "The identity service did not answer, so the password was not checked and sign-in did not complete.",
 };
 
-export type SessionClaims = {
-  subject: string | null;
-  roles: ReadonlyArray<string>;
+export const MFA_MESSAGES: Record<IdentityFailure, string> = {
+  rejected: "The code was not accepted.",
+  unreachable: "The identity service did not answer, so the code was not checked.",
 };
 
-export type AuthorizedSession = {
-  status: "authorized";
-  subject: string;
-  expiresAt: number;
-  memberScopes: readonly ScopeRef[];
-};
+export const ENGINE_READS_DISCONNECTED_REASON =
+  "The session is signed in, but the engine reads of this screen are not connected yet, so nothing is requested from the engine.";
 
-export type SessionFailure =
-  | { status: "missing"; reason: string }
-  | { status: "expired"; reason: string; subject: string };
+export const NO_SESSION_REASON =
+  "No signed-in session reached this screen. The console sends the visitor to sign in.";
 
 export type Session =
-  | AuthorizedSession
-  | SessionFailure
-  | PendingSession;
+  | { status: "pending"; reason: string }
+  | { status: "missing" }
+  | { status: "expired" }
+  | {
+      status: "signed-in";
+      subject: string;
+      username: string;
+      email: string | null;
+      /** Epoch milliseconds; the access token is expired once `Date.now()` passes it. */
+      expiresAt: number;
+      /** The tenant chosen on /scope; null until the account has chosen one. */
+      tenant: string | null;
+    };
 
-export type SignInResult =
-  | { ok: true; subject: string }
-  | { ok: false; reason: string };
+export type EstablishedSession = { ok: true; mfa: false; tenant: string | null };
+export type SignInOutcome =
+  | { ok: true; mfa: true }
+  | EstablishedSession
+  | { ok: false; failure: IdentityFailure };
+export type MfaOutcome = EstablishedSession | { ok: false; failure: IdentityFailure };
 
-interface CookiePayload {
+type SessionPayload = {
   subject: string;
+  username: string;
+  email: string | null;
+  accessToken: string;
+  refreshToken: string;
   expiresAt: number;
-  memberScopes: ScopeRef[];
-}
+  tenant: string | null;
+};
 
-function getSecret(): string {
-  const raw = process.env.SESSION_SECRET;
-  if (raw === undefined || raw.trim() === "") {
-    throw new Error(
-      "SESSION_SECRET is required for the minimal phase-1 session wiring."
-    );
+type MfaPayload = { mfaSessionToken: string; factors: readonly MfaFactor[] };
+
+export function sessionKey(): Buffer {
+  const key = Buffer.from(process.env.WMS_SESSION_KEY ?? "", "base64");
+  if (key.length !== KEY_LENGTH) {
+    throw new Error("WMS_SESSION_KEY must hold the base64 of 32 random bytes.");
   }
-  return raw;
+  return key;
 }
 
-function getGatewayUrl(): string {
-  const raw = process.env.WMS_GATEWAY_URL;
-  if (raw === undefined || raw.trim() === "") {
-    throw new Error(
-      "WMS_GATEWAY_URL is required: the workbench server calls the gateway for sign-in."
-    );
-  }
-  return raw.replace(/\/$/, "");
+/** Seals `plaintext` as `iv | tag | ciphertext` in base64url, bound to `context`. */
+export function sealValue(key: Buffer, plaintext: string, context: string): string {
+  const iv = randomBytes(IV_LENGTH);
+  const cipher = createCipheriv("aes-256-gcm", key, iv);
+  cipher.setAAD(Buffer.from(context, "utf8"));
+  const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString("base64url");
 }
 
-async function hmacSha256(secret: string, message: string): Promise<string> {
-  const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    enc.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign", "verify"],
-  );
-  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(message));
-  return Buffer.from(new Uint8Array(sig)).toString("base64url");
-}
-
-async function signPayload(payload: CookiePayload): Promise<string> {
-  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const sig = await hmacSha256(getSecret(), body);
-  return `${body}.${sig}`;
-}
-
-async function verifyCookieValue(raw: string): Promise<CookiePayload | null> {
-  const dot = raw.lastIndexOf(".");
-  if (dot <= 0) return null;
-  const body = raw.slice(0, dot);
-  const sig = raw.slice(dot + 1);
-  const expected = await hmacSha256(getSecret(), body);
-  if (sig !== expected) return null;
+export function openValue(key: Buffer, sealed: string, context: string): string | null {
+  const raw = Buffer.from(sealed, "base64url");
+  if (raw.length < IV_LENGTH + TAG_LENGTH) return null;
+  const iv = raw.subarray(0, IV_LENGTH);
+  const tag = raw.subarray(IV_LENGTH, IV_LENGTH + TAG_LENGTH);
+  const ciphertext = raw.subarray(IV_LENGTH + TAG_LENGTH);
   try {
-    const decoded = Buffer.from(body, "base64url").toString("utf-8");
-    const value = JSON.parse(decoded) as unknown;
-    if (
-      value === null ||
-      typeof value !== "object" ||
-      typeof (value as CookiePayload).subject !== "string" ||
-      typeof (value as CookiePayload).expiresAt !== "number" ||
-      !Array.isArray((value as CookiePayload).memberScopes)
-    ) {
-      return null;
-    }
-    return value as CookiePayload;
+    const decipher = createDecipheriv("aes-256-gcm", key, iv);
+    decipher.setAAD(Buffer.from(context, "utf8"));
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
   } catch {
     return null;
   }
 }
 
-async function readSessionCookie(): Promise<CookiePayload | null> {
+async function requestIsSecure(): Promise<boolean> {
+  const forwarded = (await headers()).get("x-forwarded-proto");
+  const protocol = forwarded?.split(",")[0]?.trim();
+  return protocol === "https";
+}
+
+async function writeSealedCookie(name: string, payload: object, maxAge?: number): Promise<void> {
   const jar = await cookies();
-  const cookie = jar.get(SESSION_COOKIE);
-  if (!cookie) return null;
-  return verifyCookieValue(cookie.value);
+  const sealed = sealValue(sessionKey(), JSON.stringify(payload), name);
+  const attributes = { ...COOKIE_ATTRIBUTES, secure: await requestIsSecure() };
+  // Without maxAge the cookie lives for the browser session only; the identity
+  // engine's own session decides how long the refresh token is accepted.
+  jar.set(name, sealed, maxAge === undefined ? attributes : { ...attributes, maxAge });
 }
 
-/** Legacy sync shape: every operator screen still calls this and renders
- *  the documented pending-gateway-confirmation panel. */
-export function getSession(): PendingSession {
-  return { status: "pending-gateway-confirmation", reason: SESSION_PENDING_REASON };
+async function clearCookie(name: string): Promise<void> {
+  const jar = await cookies();
+  jar.set(name, "", { ...COOKIE_ATTRIBUTES, secure: await requestIsSecure(), expires: new Date(0) });
 }
 
-/** Phase-1 minimal path: read the cookie, return authorized/missing/expired. */
-export async function getSessionDetailed(): Promise<Session> {
-  const payload = await readSessionCookie();
-  if (payload === null) {
-    return {
-      status: "missing",
-      reason: "No session token was presented; there is no session to validate.",
-    };
+function isText(value: unknown): value is string {
+  return typeof value === "string" && value !== "";
+}
+
+function parseJson(value: unknown): Record<string, unknown> | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+function parseSessionPayload(json: string): SessionPayload | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(json);
+  } catch {
+    return null;
   }
-  if (payload.expiresAt <= Date.now()) {
-    return {
-      status: "expired",
-      subject: payload.subject,
-      reason: "The session expiry recorded by the gateway has passed.",
-    };
+  const payload = parseJson(value);
+  if (
+    payload === null ||
+    !isText(payload.subject) ||
+    !isText(payload.username) ||
+    !isText(payload.accessToken) ||
+    !isText(payload.refreshToken) ||
+    typeof payload.expiresAt !== "number" ||
+    !Number.isFinite(payload.expiresAt) ||
+    (payload.tenant !== null && !isText(payload.tenant))
+  ) {
+    return null;
   }
   return {
-    status: "authorized",
     subject: payload.subject,
+    username: payload.username,
+    email: typeof payload.email === "string" ? payload.email : null,
+    accessToken: payload.accessToken,
+    refreshToken: payload.refreshToken,
     expiresAt: payload.expiresAt,
-    memberScopes: payload.memberScopes,
+    tenant: payload.tenant,
   };
 }
 
-export async function signIn(
-  email: string,
-  password: string,
-): Promise<SignInResult> {
-  if (!email || !password) {
-    return { ok: false, reason: "Email and password are required." };
-  }
-  const url = `${getGatewayUrl()}/wmi-local/identity_graphql`;
-  const body = JSON.stringify({
-    query: `mutation L($i: AuthLoginInput!) { login(input: $i) { authToken user { id } } }`,
-    variables: { i: { email, password } },
-  });
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Part-Id": "2602cde9-476e-4a55-acd9-664dbcddcd0b",
-      },
-      body,
-      cache: "no-store",
-      signal: AbortSignal.timeout(15_000),
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return { ok: false, reason: `The gateway sign-in endpoint is unreachable: ${message}` };
-  }
+async function readSessionPayload(): Promise<SessionPayload | null> {
+  const raw = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (raw === undefined) return null;
+  const opened = openValue(sessionKey(), raw, SESSION_COOKIE);
+  return opened === null ? null : parseSessionPayload(opened);
+}
 
-  let parsed: {
-    data?: { login?: { authToken?: string; user?: { id?: string } } };
-    errors?: Array<{ message?: string }>;
-  };
+function parseMfaPayload(json: string): MfaPayload | null {
+  let value: unknown;
   try {
-    parsed = await response.json();
+    value = JSON.parse(json);
   } catch {
-    return { ok: false, reason: `The gateway sign-in endpoint returned a non-JSON body (HTTP ${response.status}).` };
+    return null;
   }
-
-  if (!response.ok || !parsed.data?.login?.authToken) {
-    const msg = parsed.errors?.[0]?.message ?? `HTTP ${response.status}`;
-    return { ok: false, reason: msg };
+  const payload = parseJson(value);
+  if (payload === null || !isText(payload.mfaSessionToken) || !Array.isArray(payload.factors)) {
+    return null;
   }
-
-  const token = parsed.data.login.authToken;
-  const parts = token.split(".");
-  if (parts.length !== 3) {
-    return { ok: false, reason: "The gateway returned a malformed access token." };
-  }
-  let expSeconds = 0;
-  const payloadPart = parts[1];
-  if (payloadPart !== undefined) {
-    try {
-      const payloadJson = Buffer.from(payloadPart, "base64url").toString("utf-8");
-      const payloadObj = JSON.parse(payloadJson) as { exp?: number };
-      if (typeof payloadObj.exp === "number") expSeconds = payloadObj.exp;
-    } catch {
-      // fall through
+  const factors: MfaFactor[] = [];
+  for (const entry of payload.factors) {
+    const factor = parseJson(entry);
+    if (
+      factor === null ||
+      !isText(factor.id) ||
+      !isText(factor.type) ||
+      typeof factor.enabled !== "boolean"
+    ) {
+      return null;
     }
+    factors.push({ id: factor.id, type: factor.type, enabled: factor.enabled });
   }
-  const expiresAt = expSeconds > 0 ? expSeconds * 1000 : Date.now() + 60 * 60 * 1000;
-  const subject = parsed.data.login.user?.id ?? email;
+  return { mfaSessionToken: payload.mfaSessionToken, factors };
+}
 
-  const cookieValue = await signPayload({
-    subject,
-    expiresAt,
-    memberScopes: [
-      {
-        partitionId: "2602cde9-476e-4a55-acd9-664dbcddcd0b",
-        tenantUuid: subject,
-        siteUuids: [],
-      },
-    ],
-  });
+async function readMfaPayload(): Promise<MfaPayload | null> {
+  const raw = (await cookies()).get(MFA_COOKIE)?.value;
+  if (raw === undefined) return null;
+  const opened = openValue(sessionKey(), raw, MFA_COOKIE);
+  return opened === null ? null : parseMfaPayload(opened);
+}
 
-  const jar = await cookies();
-  jar.set(SESSION_COOKIE, cookieValue, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: false,
-    path: "/",
-    expires: new Date(expiresAt),
-  });
+async function writeSession(pair: TokenPair, tenant: string | null): Promise<SessionPayload> {
+  const payload: SessionPayload = {
+    subject: pair.account.id,
+    username: pair.account.username,
+    email: pair.account.email,
+    accessToken: pair.accessToken,
+    refreshToken: pair.refreshToken,
+    expiresAt: Date.now() + pair.expiresIn * 1000,
+    tenant,
+  };
+  await writeSealedCookie(SESSION_COOKIE, payload);
+  return payload;
+}
 
-  return { ok: true, subject };
+const refreshInFlight = new Map<string, Promise<IdentityResult<TokenPair>>>();
+
+async function refreshSession(previous: SessionPayload): Promise<SessionPayload | null> {
+  // Layout and page renders of one request, or a prefetch and the navigation
+  // that follows it, can reach the refresh window together. The identity engine
+  // reads a second use of the same refresh token as a replay and ends every
+  // session of the account, so concurrent refreshes share one call.
+  let inFlight = refreshInFlight.get(previous.refreshToken);
+  if (inFlight === undefined) {
+    const token = previous.refreshToken;
+    inFlight = refreshToken(token).finally(() => refreshInFlight.delete(token));
+    refreshInFlight.set(token, inFlight);
+  }
+  const result = await inFlight;
+  if (!result.ok || result.value.account.id !== previous.subject) return null;
+  return writeSession(result.value, previous.tenant);
+}
+
+export async function getSession(): Promise<Session> {
+  const urls = [process.env.WMS_IDENTITY_URL, process.env.WMS_ENGINE_URL];
+  if (urls.some((url) => url === undefined || url.trim() === "")) {
+    return { status: "pending", reason: SESSION_PENDING_REASON };
+  }
+  const stored = await readSessionPayload();
+  if (stored === null) return { status: "missing" };
+  const current =
+    stored.expiresAt - Date.now() <= REFRESH_AHEAD_MS ? await refreshSession(stored) : stored;
+  if (current === null) {
+    await clearCookie(SESSION_COOKIE);
+    return { status: "expired" };
+  }
+  return {
+    status: "signed-in",
+    subject: current.subject,
+    username: current.username,
+    email: current.email,
+    expiresAt: current.expiresAt,
+    tenant: current.tenant,
+  };
+}
+
+async function establishSession(pair: TokenPair): Promise<string | null> {
+  const tenants = await activeTenants(pair.accessToken, null);
+  const only = tenants.ok && tenants.value.items.length === 1 ? tenants.value.items[0] : undefined;
+  const tenant = only === undefined ? null : only.id;
+  await writeSession(pair, tenant);
+  return tenant;
+}
+
+export async function signIn(email: string, password: string): Promise<SignInOutcome> {
+  const result = await login({ email, password });
+  if (!result.ok) return { ok: false, failure: result.failure };
+  if (result.value.kind === "mfa") {
+    await writeSealedCookie(
+      MFA_COOKIE,
+      { mfaSessionToken: result.value.mfaSessionToken, factors: result.value.factors },
+      MFA_COOKIE_MAX_AGE_SECONDS,
+    );
+    return { ok: true, mfa: true };
+  }
+  return { ok: true, mfa: false, tenant: await establishSession(result.value.pair) };
+}
+
+export async function readMfaFactors(): Promise<readonly MfaFactor[] | null> {
+  const pending = await readMfaPayload();
+  return pending === null ? null : pending.factors;
+}
+
+export async function completeMfa(code: string): Promise<MfaOutcome> {
+  const pending = await readMfaPayload();
+  if (pending === null) return { ok: false, failure: "rejected" };
+  const result = await loginWithMfa({ sessionToken: pending.mfaSessionToken, code });
+  if (!result.ok) return { ok: false, failure: result.failure };
+  const tenant = await establishSession(result.value);
+  await clearCookie(MFA_COOKIE);
+  return { ok: true, mfa: false, tenant };
+}
+
+export async function listTenants(): Promise<IdentityResult<TenantPage>> {
+  const payload = await readSessionPayload();
+  if (payload === null) return { ok: false, failure: "rejected" };
+  return activeTenants(payload.accessToken, null);
+}
+
+export async function selectTenant(tenantId: string): Promise<boolean> {
+  const payload = await readSessionPayload();
+  if (payload === null) return false;
+  const tenants = await activeTenants(payload.accessToken, null);
+  if (!tenants.ok || !tenants.value.items.some((tenant) => tenant.id === tenantId)) return false;
+  await writeSealedCookie(SESSION_COOKIE, { ...payload, tenant: tenantId });
+  return true;
 }
 
 export async function signOut(): Promise<void> {
-  const jar = await cookies();
-  jar.set(SESSION_COOKIE, "", {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: false,
-    path: "/",
-    expires: new Date(0),
-  });
+  const payload = await readSessionPayload();
+  if (payload !== null) await logout(payload.accessToken, payload.tenant);
+  await clearCookie(SESSION_COOKIE);
+  await clearCookie(MFA_COOKIE);
 }
 
-export function readSessionClaims(): never {
-  throw new Error(
-    "readSessionClaims is not wired in the minimal phase-1 path. Use getSessionDetailed()."
-  );
+/** Where a completed sign-in lands: the chosen console page, or the tenant choice first. */
+export function landingPath(
+  tenant: string | null,
+  requested: FormDataEntryValue | null | undefined,
+): string {
+  return tenant === null ? "/scope" : (resumablePath(requested) ?? "/overview");
+}
+
+export function screenHoldReason(session: Session): string {
+  if (session.status === "pending") return session.reason;
+  if (session.status === "signed-in") return ENGINE_READS_DISCONNECTED_REASON;
+  return NO_SESSION_REASON;
 }

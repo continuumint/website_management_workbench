@@ -2,7 +2,7 @@ import { GatewayPendingScreen } from "@/components/kit/availability-state";
 import { Panel } from "@/components/kit/panel";
 import { ScreenHeader } from "@/components/kit/screen-header";
 import { StatePill } from "@/components/kit/state-pill";
-import { getSession } from "@/server/session";
+import { getSession, screenHoldReason } from "@/server/session";
 import { AVAILABILITY_LABELS } from "@/types/availability";
 
 /**
@@ -10,11 +10,11 @@ import { AVAILABILITY_LABELS } from "@/types/availability";
  * with site/source, submission time and receipt state; contact details stay
  * gated behind the Marketing PII permission, which the confirmed capability
  * mapping does not define yet, so no contact control is offered at any
- * state of this screen. Nothing renders until the session resolves; the
+ * state of this screen. Nothing renders until the engine reads are connected; the
  * contact-details panel states the PII gate, which holds in every state.
  */
-export default function LeadsPage() {
-  const session = getSession();
+export default async function LeadsPage() {
+  const session = await getSession();
   return (
     <>
       <ScreenHeader
@@ -22,7 +22,7 @@ export default function LeadsPage() {
         title="Leads"
         purpose="The authorized inbox lists site, source, submission time and local receipt state from the Marketing Engine, per lead."
       />
-      <GatewayPendingScreen screen="leads" reason={session.reason} />
+      <GatewayPendingScreen screen="leads" reason={screenHoldReason(session)} />
       <Panel
         title="Contact details"
         meta={<StatePill label={AVAILABILITY_LABELS["permission-denied"]} tone="danger" />}

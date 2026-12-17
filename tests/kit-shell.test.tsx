@@ -10,7 +10,11 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/overview" }));
 const FOCUSABLE = /<(?:a|button|input|select|textarea)\b[^>]*>/;
 
 describe("AppShell landmarks", () => {
-  const html = renderToString(<AppShell>{null}</AppShell>);
+  const html = renderToString(
+    <AppShell signedInAs={null}>
+      <p>Page</p>
+    </AppShell>,
+  );
 
   it("puts the skip link first and targets the main landmark", () => {
     const skip = html.match(/<a\b[^>]*href="#content"[^>]*>/);
@@ -28,6 +32,21 @@ describe("AppShell landmarks", () => {
     expect(current).not.toBeNull();
     expect(current?.[0]).toContain('href="/overview"');
     expect(html.match(/<a\b[^>]*href="\/leads"[^>]*>/)?.[0]).not.toContain("aria-current");
+    expect(html).toContain('href="/scope"');
+    expect(html).toContain("Page");
+  });
+
+  it("names the signed-in administrator and offers sign-out, or sign-in when no session exists", () => {
+    const signedIn = renderToString(
+      <AppShell signedInAs="Ada Admin">
+        <p>Page</p>
+      </AppShell>,
+    );
+    expect(signedIn).toContain("Signed in as Ada Admin");
+    expect(signedIn).toContain('action="/sign-out"');
+    expect(signedIn).not.toContain('href="/sign-in"');
+    expect(html).toContain('href="/sign-in"');
+    expect(html).not.toContain('action="/sign-out"');
   });
 });
 

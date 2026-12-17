@@ -8,6 +8,7 @@ type NavItem = { label: string; href: string };
 type NavGroup = { label: string; items: ReadonlyArray<NavItem> };
 
 const NAV_GROUPS = [
+  { label: "Workspace", items: [{ label: "Tenant scope", href: "/scope" }] },
   {
     label: "Lead pilot",
     items: [
@@ -39,6 +40,8 @@ const NAV_GROUPS = [
 const NAV_LINK =
   "inline-block rounded-card border border-transparent px-control py-tight text-body hover:bg-accent-soft";
 const NAV_LINK_CURRENT = "border-border bg-accent-soft font-medium text-accent";
+const HEADER_ACTION =
+  "rounded-card px-control py-tight text-body text-accent underline decoration-dotted hover:bg-accent-soft";
 
 function isCurrent(pathname: string | null, href: string): boolean {
   return pathname !== null && (pathname === href || pathname.startsWith(`${href}/`));
@@ -46,12 +49,19 @@ function isCurrent(pathname: string | null, href: string): boolean {
 
 /**
  * L3 kit — the app shell every route renders inside: skip link first, header
- * with the product name and the honest session status, grouped main
- * navigation (rail from 64rem, compact and wrapping below) and the main
- * landmark the skip link targets. The session status is a plain fact: no
- * session exists, so the header says so and nothing reads a cookie.
+ * with the product name and the session status, grouped main navigation
+ * (rail from 64rem, compact and wrapping below) and the main landmark the
+ * skip link targets. This is a client component, so it never reads a cookie:
+ * the server layout passes in the signed-in user's name, or null.
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  signedInAs,
+  children,
+}: {
+  /** Name of the signed-in administrator; null when no session is signed in. */
+  signedInAs: string | null;
+  children: ReactNode;
+}) {
   const pathname = usePathname();
 
   return (
@@ -65,14 +75,24 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="shell min-h-screen">
         <header className="flex flex-wrap items-baseline gap-x-control gap-y-tight border-b border-border bg-surface-raised px-page py-control">
           <p className="text-title font-semibold text-fg">Website Management Workbench</p>
-          <p className="font-mono text-meta text-fg-muted">Not signed in</p>
-          <Link
-            href="/sign-in"
-            aria-current={pathname === "/sign-in" ? "page" : undefined}
-            className="ml-auto rounded-card px-control py-tight text-body text-accent underline decoration-dotted hover:bg-accent-soft"
-          >
-            Sign in
-          </Link>
+          <p className="font-mono text-meta text-fg-muted" data-session-status={signedInAs === null ? "missing" : "signed-in"}>
+            {signedInAs === null ? "Not signed in" : `Signed in as ${signedInAs}`}
+          </p>
+          {signedInAs === null ? (
+            <Link
+              href="/sign-in"
+              aria-current={pathname === "/sign-in" ? "page" : undefined}
+              className={`ml-auto ${HEADER_ACTION}`}
+            >
+              Sign in
+            </Link>
+          ) : (
+            <form method="post" action="/sign-out" className="ml-auto">
+              <button type="submit" className={HEADER_ACTION}>
+                Sign out
+              </button>
+            </form>
+          )}
         </header>
         <nav
           aria-label="Main"

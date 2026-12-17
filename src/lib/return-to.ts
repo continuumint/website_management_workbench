@@ -32,3 +32,17 @@ export function sanitizeReturnTo(
 
   return candidate;
 }
+
+const SIGN_IN_OR_OUT = /^\/sign-(?:in|out)(?:[/?#]|$)/;
+
+/**
+ * The same-origin path a completed sign-in may resume. The sign-in and
+ * sign-out routes are dropped: a return path back to sign-in would loop, and
+ * one to sign-out would end the session that was just started.
+ */
+export function resumablePath(
+  value: FormDataEntryValue | string | null | undefined,
+): string | null {
+  const path = sanitizeReturnTo(value);
+  return path !== null && SIGN_IN_OR_OUT.test(path) ? null : path;
+}

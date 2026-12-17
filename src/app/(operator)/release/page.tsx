@@ -1,7 +1,7 @@
 import { GatewayPendingScreen } from "@/components/kit/availability-state";
 import { ScreenHeader } from "@/components/kit/screen-header";
 import { RELEASE_DECISION_NOTE } from "@/features/release/read";
-import { getSession } from "@/server/session";
+import { getSession, screenHoldReason } from "@/server/session";
 
 /**
  * L5 — release screen (W-04 preview, contract v0.4). Read paths only:
@@ -12,8 +12,8 @@ import { getSession } from "@/server/session";
  * rejected by the engine and this screen states that explicitly with no
  * working control.
  */
-export default function ReleasePage() {
-  const session = getSession();
+export default async function ReleasePage() {
+  const session = await getSession();
   return (
     <>
       <ScreenHeader
@@ -22,7 +22,7 @@ export default function ReleasePage() {
         note={`Authorization note: ${RELEASE_DECISION_NOTE}`}
         purpose="Frozen release manifests, their frozen item lineage (subject hash and exact version per item) and the fenced deploy runs that claim them, from the Website Engine. A run whose lease expired or whose outcome is unknown renders as pending reconciliation — the engine never treats those as failures — and this phase reads them and dispatches nothing."
       />
-      <GatewayPendingScreen screen="release" reason={session.reason} />
+      <GatewayPendingScreen screen="release" reason={screenHoldReason(session)} />
     </>
   );
 }

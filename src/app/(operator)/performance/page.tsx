@@ -1,6 +1,6 @@
 import { GatewayPendingScreen } from "@/components/kit/availability-state";
 import { ScreenHeader } from "@/components/kit/screen-header";
-import { getSession } from "@/server/session";
+import { getSession, screenHoldReason } from "@/server/session";
 
 /**
  * L5 — performance screen (W-06 preview, contract v0.6). GEO observations
@@ -14,8 +14,8 @@ import { getSession } from "@/server/session";
  * flow (engine-side agent actor or approved_by is rejected), and that
  * decision creates no content version and no release.
  */
-export default function PerformancePage() {
-  const session = getSession();
+export default async function PerformancePage() {
+  const session = await getSession();
   return (
     <>
       <ScreenHeader
@@ -23,7 +23,7 @@ export default function PerformancePage() {
         title="Performance"
         purpose="GEO observations with their query cohort, locale, surface, citations and the engine-recorded status label, content insights with their baseline and comparison windows plus confounder notes, and enhancement proposals with their decision status, proposed text, limitations and bound insight/baseline versions from the Website Engine. This screen derives no aggregates: an observation's unavailable status renders as that label, never as a zero or a score, and a proposal is accepted only by the signed-in person via the decision flow (approved_by is rejected by the engine); that acceptance creates no version and no release."
       />
-      <GatewayPendingScreen screen="performance" reason={session.reason} />
+      <GatewayPendingScreen screen="performance" reason={screenHoldReason(session)} />
     </>
   );
 }

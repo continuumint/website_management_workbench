@@ -1,6 +1,6 @@
 import { GatewayPendingScreen } from "@/components/kit/availability-state";
 import { ScreenHeader } from "@/components/kit/screen-header";
-import { getSession } from "@/server/session";
+import { getSession, screenHoldReason } from "@/server/session";
 
 /**
  * L5 — measurement screen (W-06 preview, contract v0.5). Own route rather
@@ -11,8 +11,8 @@ import { getSession } from "@/server/session";
  * complete=false, names its missing sources, and renders windows and data
  * as not available, never as zeros or invented aggregates.
  */
-export default function MeasurementPage() {
-  const session = getSession();
+export default async function MeasurementPage() {
+  const session = await getSession();
   return (
     <>
       <ScreenHeader
@@ -20,7 +20,7 @@ export default function MeasurementPage() {
         title="Measurement"
         purpose="Analytics connections (source, property and a credential reference; a credential ref is a pointer name, never a secret) and the metrics snapshots they back, with each snapshot's window, timezone, completeness and missing sources from the Website Engine. This screen derives no aggregates: a snapshot's data is only ever shown as the recorded engine payload, labeled not a certified aggregate, and an incomplete snapshot's window renders as not available, never as zero."
       />
-      <GatewayPendingScreen screen="measurement" reason={session.reason} />
+      <GatewayPendingScreen screen="measurement" reason={screenHoldReason(session)} />
     </>
   );
 }

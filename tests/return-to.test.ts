@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sanitizeReturnTo } from "@/lib/return-to";
+import { resumablePath, sanitizeReturnTo } from "@/lib/return-to";
 
 describe("sanitizeReturnTo", () => {
   it("accepts same-origin paths with query and fragment", () => {
@@ -25,5 +25,27 @@ describe("sanitizeReturnTo", () => {
     expect(sanitizeReturnTo(["/leads"] as unknown as FormDataEntryValue)).toBeNull();
     expect(sanitizeReturnTo("   ")).toBeNull();
     expect(sanitizeReturnTo(`/${"a".repeat(2048)}`)).toBeNull();
+  });
+});
+
+describe("resumablePath", () => {
+  it("accepts the same-origin paths a completed sign-in may resume", () => {
+    expect(resumablePath("/leads/abc?id=1#evidence")).toBe("/leads/abc?id=1#evidence");
+    expect(resumablePath("/scope")).toBe("/scope");
+  });
+
+  it("applies the same-origin limit", () => {
+    expect(resumablePath("https://evil.example")).toBeNull();
+    expect(resumablePath("//evil.example")).toBeNull();
+    expect(resumablePath("/\\evil.example")).toBeNull();
+    expect(resumablePath(null)).toBeNull();
+  });
+
+  it("drops the sign-in and sign-out routes, in any form", () => {
+    expect(resumablePath("/sign-in")).toBeNull();
+    expect(resumablePath("/sign-in?returnTo=%2Fleads")).toBeNull();
+    expect(resumablePath("/sign-in/mfa")).toBeNull();
+    expect(resumablePath("/sign-out")).toBeNull();
+    expect(resumablePath("/sign-inish")).toBe("/sign-inish");
   });
 });

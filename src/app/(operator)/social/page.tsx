@@ -1,7 +1,7 @@
 import { GatewayPendingScreen } from "@/components/kit/availability-state";
 import { ScreenHeader } from "@/components/kit/screen-header";
 import { SOCIAL_PUBLICATION_DECISION_NOTE } from "@/features/social/read";
-import { getSession } from "@/server/session";
+import { getSession, screenHoldReason } from "@/server/session";
 
 /**
  * L5 — social screen (W-07 preview, contract v0.7). Read paths only: post
@@ -14,8 +14,8 @@ import { getSession } from "@/server/session";
  * explicitly as prose above the blocked state, with no working control,
  * and dispatches nothing.
  */
-export default function SocialPage() {
-  const session = getSession();
+export default async function SocialPage() {
+  const session = await getSession();
   return (
     <>
       <ScreenHeader
@@ -26,7 +26,7 @@ export default function SocialPage() {
       <p className="mt-control max-w-prose text-body text-fg-muted">
         {`Authorization note: ${SOCIAL_PUBLICATION_DECISION_NOTE}`}
       </p>
-      <GatewayPendingScreen screen="social" reason={session.reason} />
+      <GatewayPendingScreen screen="social" reason={screenHoldReason(session)} />
     </>
   );
 }
