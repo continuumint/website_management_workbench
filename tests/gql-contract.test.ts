@@ -3,13 +3,19 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { validateDocumentAgainstSchema, parseOperationDocument, parseSdl } from "@/gql/contract";
-import { readDocuments } from "@/gql/documents";
+import { createTenantMutation, readDocuments } from "@/gql/documents";
 
 const snapshot = readFileSync(
   new URL("../src/gql/engine-schema.graphql", import.meta.url),
   "utf8",
 );
 const schema = parseSdl(snapshot);
+// The mirror declares no GraphQL built-in scalars and the tokenizer-level
+// parser reads none implicitly; an administration validation that checks
+// variable types needs them, so the test schema is seeded with their names.
+for (const builtIn of ["Int", "String", "Boolean", "ID"]) {
+  schema.types.set(builtIn, { kind: "scalar", fields: null, enumValues: null });
+}
 
 describe("engine document contract", () => {
   it("ships a query document for every read operation of the snapshot query type", () => {
@@ -31,6 +37,16 @@ describe("engine document contract", () => {
       ).not.toThrow(entry.name);
     }
   });
+  it("keeps the one administration mutation out of the read set and valid against the snapshot's Mutations type", () => {
+    expect(readDocuments.map((entry) => entry.name)).not.toContain("createTenant");
+    const operations = parseOperationDocument(createTenantMutation.document);
+    expect(operations).toHaveLength(1);
+    expect(operations[0]?.op).toBe("mutation");
+    expect(() =>
+      validateDocumentAgainstSchema(createTenantMutation.document, schema, "Mutations"),
+    ).not.toThrow();
+  });
+
   it("mirrors the frozen engine snapshot byte for byte", () => {
     expect(createHash("sha256").update(snapshot).digest("hex")).toBe(
       "b8c9f4c1e917dd3d17bc74600a74d24bebeaa1c0740bed43b24d8c339155975b",

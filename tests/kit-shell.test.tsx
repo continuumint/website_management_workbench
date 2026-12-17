@@ -11,7 +11,7 @@ const FOCUSABLE = /<(?:a|button|input|select|textarea)\b[^>]*>/;
 
 describe("AppShell landmarks", () => {
   const html = renderToString(
-    <AppShell signedInAs={null}>
+    <AppShell signedInAs={null} administrator={false}>
       <p>Page</p>
     </AppShell>,
   );
@@ -38,7 +38,7 @@ describe("AppShell landmarks", () => {
 
   it("names the signed-in administrator and offers sign-out, or sign-in when no session exists", () => {
     const signedIn = renderToString(
-      <AppShell signedInAs="Ada Admin">
+      <AppShell signedInAs="Ada Admin" administrator={false}>
         <p>Page</p>
       </AppShell>,
     );
@@ -47,6 +47,20 @@ describe("AppShell landmarks", () => {
     expect(signedIn).not.toContain('href="/sign-in"');
     expect(html).toContain('href="/sign-in"');
     expect(html).not.toContain('action="/sign-out"');
+  });
+
+  it("shows the administration group only for an administrator", () => {
+    const administrator = renderToString(
+      <AppShell signedInAs="Ada Admin" administrator={true}>
+        <p>Page</p>
+      </AppShell>,
+    );
+    expect(administrator).toContain('id="nav-group-administration"');
+    for (const href of ["/admin/tenants", "/admin/accounts", "/admin/members", "/admin/platform-admins"]) {
+      expect(administrator).toContain(`href="${href}"`);
+      expect(html).not.toContain(`href="${href}"`);
+    }
+    expect(html).not.toContain("Administration");
   });
 });
 

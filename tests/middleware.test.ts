@@ -47,6 +47,12 @@ describe("console gate", () => {
     expect(response.headers.get("x-middleware-next")).toBe("1");
   });
 
+  it("hands the request path to the server render as a request header, not a response header", () => {
+    const response = middleware(request("/admin/tenants", { cookie: true }));
+    expect(response.headers.get("x-pathname")).toBeNull();
+    expect(response.headers.get("x-middleware-override-headers")).toContain("x-pathname");
+  });
+
   it("answers 401, not a redirect, to a non-page request without the cookie", () => {
     const response = middleware(request("/overview", { method: "POST" }));
     expect(response.status).toBe(401);

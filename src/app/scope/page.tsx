@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import {
@@ -76,10 +77,18 @@ export default async function ScopePage() {
     );
   } else if (tenants.value.items.length === 0) {
     list = (
-      <EmptyState
-        title="No tenant to open"
-        explanation="This account has no tenant, so no console screen can be opened. A platform administrator assigns tenants to accounts."
-      />
+      <>
+        <EmptyState
+          title="No tenant to open"
+          explanation="This account has no tenant, so no console screen can be opened. A platform administrator assigns tenants to accounts."
+        />
+        <p className="mt-control text-body">
+          <Link href="/admin/tenants" className="text-accent underline decoration-dotted hover:bg-accent-soft">
+            Register a tenant
+          </Link>{" "}
+          (platform administrators only)
+        </p>
+      </>
     );
   } else {
     list = (

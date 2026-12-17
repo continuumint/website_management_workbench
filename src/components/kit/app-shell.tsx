@@ -7,8 +7,17 @@ import type { ReactNode } from "react";
 type NavItem = { label: string; href: string };
 type NavGroup = { label: string; items: ReadonlyArray<NavItem> };
 
-const NAV_GROUPS = [
-  { label: "Workspace", items: [{ label: "Tenant scope", href: "/scope" }] },
+const WORKSPACE_GROUP = { label: "Workspace", items: [{ label: "Tenant scope", href: "/scope" }] };
+const ADMINISTRATION_GROUP = {
+  label: "Administration",
+  items: [
+    { label: "Tenants", href: "/admin/tenants" },
+    { label: "Accounts", href: "/admin/accounts" },
+    { label: "Members", href: "/admin/members" },
+    { label: "Platform admins", href: "/admin/platform-admins" },
+  ],
+};
+const CONSOLE_GROUPS = [
   {
     label: "Lead pilot",
     items: [
@@ -52,17 +61,25 @@ function isCurrent(pathname: string | null, href: string): boolean {
  * with the product name and the session status, grouped main navigation
  * (rail from 64rem, compact and wrapping below) and the main landmark the
  * skip link targets. This is a client component, so it never reads a cookie:
- * the server layout passes in the signed-in user's name, or null.
+ * the server layout passes in the signed-in user's name, or null, and
+ * whether the account is an administrator, which only chooses whether the
+ * navigation shows the administration group.
  */
 export function AppShell({
   signedInAs,
+  administrator,
   children,
 }: {
-  /** Name of the signed-in administrator; null when no session is signed in. */
+  /** Name of the signed-in user; null when no session is signed in. */
   signedInAs: string | null;
+  /** Whether the account holds an administrator right; decides navigation only. */
+  administrator: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const groups = administrator
+    ? [WORKSPACE_GROUP, ADMINISTRATION_GROUP, ...CONSOLE_GROUPS]
+    : [WORKSPACE_GROUP, ...CONSOLE_GROUPS];
 
   return (
     <>
@@ -99,7 +116,7 @@ export function AppShell({
           className="border-b border-border bg-surface-raised px-page py-control lg:sticky lg:top-0 lg:self-start lg:border-b-0 lg:border-r lg:px-control lg:py-card"
         >
           <ul className="flex flex-col gap-tight lg:gap-0">
-            {NAV_GROUPS.map((group) => {
+            {groups.map((group) => {
               const groupId = `nav-group-${group.label.toLowerCase().replace(/\s+/g, "-")}`;
               return (
                 <li

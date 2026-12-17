@@ -305,6 +305,18 @@ export async function completeMfa(code: string): Promise<MfaOutcome> {
   return { ok: true, mfa: false, tenant };
 }
 
+/**
+ * The access token and selected tenant of the signed-in session, read after
+ * `getSession` has refreshed an expiring pair. Null without a signed-in
+ * session; the token stays in the server module that calls the identity route.
+ */
+export async function signedInCall(): Promise<{ accessToken: string; tenant: string | null } | null> {
+  const session = await getSession();
+  if (session.status !== "signed-in") return null;
+  const payload = await readSessionPayload();
+  return payload === null ? null : { accessToken: payload.accessToken, tenant: payload.tenant };
+}
+
 export async function listTenants(): Promise<IdentityResult<TenantPage>> {
   const payload = await readSessionPayload();
   if (payload === null) return { ok: false, failure: "rejected" };

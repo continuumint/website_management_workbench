@@ -10,10 +10,12 @@
  * Phase 0/1
  * ships query documents only, and none of them is dispatched: the fetch
  * path lives in src/server and src/clients, and wiring a dispatch is a
- * later phase. The mutation dispatch ban holds by construction (no
- * mutation documents at all) and the guard keeps it honest: a read
- * document that mentions a mutation is a violation (kickoff §6, plan §12
- * guard).
+ * later phase. The mutation dispatch ban holds by construction (the read
+ * documents are the only ones registered in `readDocuments`) and the guard
+ * keeps it honest: a read document that mentions a mutation is a violation
+ * (kickoff §6, plan §12 guard). The one exception is `createTenantMutation`,
+ * the administration mutation of the identity plan (§11.3), which is
+ * dispatched by src/server/engine.ts and never registered as a read.
  */
 
 export type EngineReadDocument<V = unknown, R = unknown> = {
@@ -1808,3 +1810,40 @@ export const readDocuments: ReadonlyArray<EngineReadDocument> = [
   socialPublicationsByVersionQuery,
   socialAccountsBySiteQuery,
 ];
+
+export type CreateTenantMutationVars = {
+  tenantName: string;
+  /** A name for where the tenant's HMAC key is kept; never the key itself. */
+  hmacSecretRef: string;
+  status?: string;
+};
+export type CreateTenantMutationResult = {
+  createTenant: {
+    tenant: {
+      partitionKey: string | null;
+      tenantUuid: string | null;
+      tenantName: string | null;
+      status: string | null;
+    } | null;
+    replayed: boolean | null;
+    error: { code: string | null; message: string | null } | null;
+  } | null;
+};
+export const createTenantMutation: EngineReadDocument<CreateTenantMutationVars, CreateTenantMutationResult> = {
+  name: "createTenant",
+  document: `mutation CreateTenant($tenantName: String!, $hmacSecretRef: String!, $status: String) {
+  createTenant(tenantName: $tenantName, hmacSecretRef: $hmacSecretRef, status: $status) {
+    tenant {
+      partitionKey
+      tenantUuid
+      tenantName
+      status
+    }
+    replayed
+    error {
+      code
+      message
+    }
+  }
+}`,
+};

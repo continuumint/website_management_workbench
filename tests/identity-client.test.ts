@@ -8,6 +8,9 @@ import {
   logout,
   me,
   refreshToken,
+  registerTenant,
+  revokeUserRole,
+  users,
 } from "@/server/identity";
 
 const ROUTE = "http://identity.test/wmi-local/identity_graphql";
@@ -129,11 +132,23 @@ describe("identity calls", () => {
 
   it("sends no Part-Id on a token call made before a tenant is chosen", async () => {
     const { sent, transport } = scriptedTransport({ status: 200, body: { data: { me: ACCOUNT } } });
-    expect(await me("fictional-access-token", null, transport)).toEqual({ ok: true, value: ACCOUNT });
-    expect(sent[0]?.query).toBe("query Me { me { id username email } }");
+    expect(await me("fictional-access-token", null, transport)).toEqual({
+      ok: true,
+      value: { ...ACCOUNT, status: null, roles: [] },
+    });
+    expect(sent[0]?.query).toBe("query Me { me { id username email status roles } }");
     expect(sent[0]?.variables).toEqual({});
     expect(sent[0]?.headers.Authorization).toBe("Bearer fictional-access-token");
     expect(sent[0]?.headers).not.toHaveProperty("Part-Id");
+  });
+
+  it("reads the status and the platform role codes of the caller from me", async () => {
+    const caller = { ...ACCOUNT, status: "ACTIVE", roles: ["platform:super_admin"] };
+    const { transport } = scriptedTransport({ status: 200, body: { data: { me: caller } } });
+    expect(await me("fictional-access-token", "tenant-a", transport)).toEqual({
+      ok: true,
+      value: caller,
+    });
   });
 
   it("lists the tenants with their name, primary flag and the total", async () => {
@@ -157,6 +172,71 @@ describe("identity calls", () => {
     expect(sent[0]?.query).toBe(
       "query T($limit: Int, $offset: Int) { activeTenants(limit: $limit, offset: $offset) { items { id tenantName isPrimary } total limit offset } }",
     );
+  });
+
+  it("lists accounts with the filter the caller's right allows, paging with after as a string", async () => {
+    const row = { ...ACCOUNT, displayName: "Ada", status: "ACTIVE" };
+    const { sent, transport } = scriptedTransport({
+      status: 200,
+      body: { data: { users: { items: [row], total: 1, limit: 200, offset: 0 } } },
+    });
+    expect(await users("fictional-access-token", "tenant-a", { tenantId: "tenant-a" }, { offset: 0 }, transport)).toEqual({
+      ok: true,
+      value: { items: [{ id: ACCOUNT.id, username: ACCOUNT.username, email: ACCOUNT.email, displayName: "Ada", status: "ACTIVE" }], total: 1 },
+    });
+    expect(sent[0]?.query).toBe(
+      "query Users($first: Int, $after: String, $filter: UserFilterInput) { users(first: $first, after: $after, filter: $filter) { items { id username email displayName status } total limit offset } }",
+    );
+    expect(sent[0]?.variables).toEqual({ filter: { tenantId: "tenant-a" }, first: 200, after: "0" });
+  });
+
+  it("gives every administration mutation a fresh idempotency key and keeps the server's message on a refusal", async () => {
+    const { sent, transport } = scriptedTransport(
+      { status: 200, body: { data: { revokeUserRole: { id: "account-2" } } } },
+      { status: 200, body: { errors: [{ message: "平台管理员不能撤收自己持有的平台角色。" }] } },
+    );
+    const assignment = { userId: "account-2", roleId: "role-1" };
+    expect(await revokeUserRole("fictional-access-token", "tenant-a", assignment, transport)).toEqual({
+      ok: true,
+      value: { id: "account-2" },
+    });
+    expect(await revokeUserRole("fictional-access-token", "tenant-a", assignment, transport)).toEqual({
+      ok: false,
+      failure: "rejected",
+      message: "平台管理员不能撤收自己持有的平台角色。",
+    });
+    expect(sent).toHaveLength(2);
+    expect(sent[0]?.query).toBe(
+      "mutation RevokeRole($k: ID!, $userId: ID!, $roleId: ID!) { revokeUserRole(idempotencyKey: $k, userId: $userId, roleId: $roleId) { id } }",
+    );
+    expect(String(sent[0]?.variables.k)).toMatch(UUID);
+    expect(String(sent[1]?.variables.k)).toMatch(UUID);
+    expect(sent[0]?.variables.k).not.toBe(sent[1]?.variables.k);
+    expect(sent[0]?.variables).toMatchObject(assignment);
+    expect(sent[0]?.headers).toMatchObject({ Authorization: "Bearer fictional-access-token", "Part-Id": "tenant-a" });
+  });
+
+  it("registers a tenant under its partition id and reports an unreachable identity service without a message", async () => {
+    const { sent, transport } = scriptedTransport(
+      { status: 200, body: { data: { registerTenant: { id: "tenant-c", tenantName: "Tenant C", status: "ACTIVE" } } } },
+      new TypeError("fetch failed"),
+    );
+    expect(
+      await registerTenant("fictional-access-token", null, { partId: "tenant-c", tenantName: "Tenant C" }, transport),
+    ).toEqual({
+      ok: true,
+      value: { id: "tenant-c", name: "Tenant C", status: "ACTIVE" },
+    });
+    expect(
+      await registerTenant("fictional-access-token", null, { partId: "tenant-c", tenantName: "Tenant C" }, transport),
+    ).toEqual({ ok: false, failure: "unreachable", message: null });
+    expect(sent).toHaveLength(2);
+    expect(sent[0]?.query).toBe(
+      "mutation RegisterTenant($k: ID!, $partId: ID!, $tenantName: String!) { registerTenant(idempotencyKey: $k, partId: $partId, tenantName: $tenantName) { id tenantName status } }",
+    );
+    expect(sent[0]?.variables).toMatchObject({ partId: "tenant-c", tenantName: "Tenant C" });
+    expect(String(sent[0]?.variables.k)).toMatch(UUID);
+    expect(sent[0]?.headers).not.toHaveProperty("Part-Id");
   });
 });
 

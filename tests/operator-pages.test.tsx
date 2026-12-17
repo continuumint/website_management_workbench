@@ -2,8 +2,12 @@ import { renderToString } from "react-dom/server";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { cookieJar, redirectTarget } from "./stubs/next-server";
-import { defaultIdentityAnswers, OFFLINE, stubIdentityRoute } from "./stubs/identity-route";
+import { cookieJar, redirectTarget, requestHeaders } from "./stubs/next-server";
+import { defaultIdentityAnswers, OFFLINE, platformCaller, stubIdentityRoute } from "./stubs/identity-route";
+import AccountsAdminPage from "@/app/(operator)/admin/accounts/page";
+import MembersAdminPage from "@/app/(operator)/admin/members/page";
+import PlatformAdminsPage from "@/app/(operator)/admin/platform-admins/page";
+import TenantsAdminPage from "@/app/(operator)/admin/tenants/page";
 import ConnectionsPage from "@/app/(operator)/connections/page";
 import ContentPage from "@/app/(operator)/content/page";
 import ConsoleLayout from "@/app/(operator)/layout";
@@ -123,6 +127,22 @@ describe("console routes with a signed-in session", () => {
     await selectTenant("tenant-b");
     expect(await ConsoleLayout({ children: "page" })).toBe("page");
   });
+
+  it("the console layout lets the administration routes through before a tenant is chosen", async () => {
+    requestHeaders.set("x-pathname", "/admin/tenants");
+    expect(await ConsoleLayout({ children: "page" })).toBe("page");
+    requestHeaders.set("x-pathname", "/leads");
+    const error = await ConsoleLayout({ children: null }).catch((thrown: unknown) => thrown);
+    expect(redirectTarget(error)).toBe("/scope");
+  });
+
+  it("the scope page points an account without a tenant at the tenants screen", async () => {
+    stubIdentityRoute(
+      defaultIdentityAnswers({ activeTenants: { data: { activeTenants: { items: [], total: 0, limit: 100, offset: 0 } } } }),
+    );
+    const html = await htmlOf(() => ScopePage());
+    expect(html).toContain('href="/admin/tenants"');
+  });
 });
 
 describe("console layout without a session", () => {
@@ -195,6 +215,111 @@ describe("sign-in page", () => {
       (thrown: unknown) => thrown,
     );
     expect(redirectTarget(error)).toBe("/scope");
+  });
+});
+
+const PLATFORM_PAGES: ReadonlyArray<[string, () => Promise<ReactElement>]> = [
+  ["tenants", () => TenantsAdminPage({ searchParams: Promise.resolve({}) })],
+  ["platform admins", () => PlatformAdminsPage({ searchParams: Promise.resolve({}) })],
+];
+const ADMIN_PAGES: ReadonlyArray<[string, () => Promise<ReactElement>]> = [
+  ...PLATFORM_PAGES,
+  ["accounts", () => AccountsAdminPage({ searchParams: Promise.resolve({}) })],
+  ["members", () => MembersAdminPage({ searchParams: Promise.resolve({}) })],
+];
+
+describe("administration routes", () => {
+  async function configure(): Promise<void> {
+    for (const [name, value] of Object.entries(ROUTES)) vi.stubEnv(name, value);
+  }
+
+  it.each(PLATFORM_PAGES)("%s denies a tenant admin of the platform screens with permission-denied", async (name, render) => {
+    await configure();
+    stubIdentityRoute(defaultIdentityAnswers());
+    await signIn("ada@example.test", "Fictional-Pass-1");
+    await selectTenant("tenant-b");
+    const html = await htmlOf(render);
+    expect(html).toContain('data-availability-code="permission-denied"');
+    expect(html).not.toContain("<form");
+    expect(html).not.toContain("fictional-access-token");
+  });
+
+  it("shows a tenant admin the accounts and members of the selected tenant only", async () => {
+    await configure();
+    stubIdentityRoute(defaultIdentityAnswers());
+    await signIn("ada@example.test", "Fictional-Pass-1");
+    await selectTenant("tenant-b");
+    const accounts = await htmlOf(() => AccountsAdminPage({ searchParams: Promise.resolve({}) }));
+    expect(accounts).toContain("Members of tenant tenant-b");
+    expect(accounts).toContain("Ada Admin");
+    expect(accounts).not.toContain('name="tenantId"');
+    const members = await htmlOf(() => MembersAdminPage({ searchParams: Promise.resolve({}) }));
+    expect(members).toContain("Members of tenant tenant-b");
+    expect(members).toContain("Joined");
+    expect(members).toContain("Ada Admin");
+    expect(members).toContain(">Suspend<");
+    expect(members).not.toContain('data-availability-code="permission-denied"');
+  });
+
+  it("shows a platform admin every administration screen with its rows", async () => {
+    await configure();
+    const calls = stubIdentityRoute(defaultIdentityAnswers({ me: platformCaller() }));
+    await signIn("ada@example.test", "Fictional-Pass-1");
+    const tenants = await htmlOf(() => TenantsAdminPage({ searchParams: Promise.resolve({}) }));
+    expect(tenants).toContain("Tenant A");
+    expect(tenants).toContain("wme-hmac/&lt;partition id&gt;");
+    expect(tenants).toContain('name="name"');
+    const accounts = await htmlOf(() => AccountsAdminPage({ searchParams: Promise.resolve({}) }));
+    expect(accounts).toContain("Accounts");
+    expect(accounts).toContain('name="tenantId"');
+    expect(accounts.match(/>Enable<|>Disable<|>Unlock<|>Reset password<|>Delete<\/button>/g)).toHaveLength(5);
+    expect(accounts).toContain('name="confirm"');
+    const members = await htmlOf(() => MembersAdminPage({ searchParams: Promise.resolve({}) }));
+    expect(members).toContain("No tenant selected");
+    const admins = await htmlOf(() => PlatformAdminsPage({ searchParams: Promise.resolve({}) }));
+    expect(admins).toContain("Your own account: the platform role stays.");
+    expect(admins).not.toContain(">Revoke platform role<");
+    expect(admins).toContain('name="userId"');
+    for (const html of [tenants, accounts, members, admins]) {
+      expect(html).not.toContain("fictional-access-token");
+      expect(html).not.toContain('data-availability-code="permission-denied"');
+    }
+    expect(calls.some((call) => call.query.includes("{ roles("))).toBe(true);
+    expect(calls.some((call) => call.variables.filter !== undefined)).toBe(true);
+  });
+
+  it("shows an account that is no administrator permission-denied on every administration screen", async () => {
+    await configure();
+    stubIdentityRoute(
+      defaultIdentityAnswers({ tenantMembers: { errors: [{ message: "not a member of this tenant" }] } }),
+    );
+    await signIn("ada@example.test", "Fictional-Pass-1");
+    await selectTenant("tenant-b");
+    for (const [, render] of ADMIN_PAGES) {
+      const html = await htmlOf(render);
+      expect(html).toContain('data-availability-code="permission-denied"');
+      expect(html).not.toContain("<form");
+    }
+  });
+
+  it("shows the result of a submitted form beside that form, and never a password", async () => {
+    await configure();
+    stubIdentityRoute(defaultIdentityAnswers());
+    await signIn("ada@example.test", "Fictional-Pass-1");
+    await selectTenant("tenant-b");
+    const html = await htmlOf(() =>
+      AccountsAdminPage({
+        searchParams: Promise.resolve({
+          result: "failed",
+          message: "Identity says no.",
+          form: "reset",
+          target: "account-1",
+        }),
+      }),
+    );
+    expect(html).toContain("Identity says no.");
+    expect(html.match(/role="alert"/g)).toHaveLength(1);
+    expect(html).not.toContain("Fictional-Pass");
   });
 });
 
