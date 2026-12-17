@@ -1,8 +1,10 @@
 /**
- * L2 — gateway client implementations for the {@link GatewayClient} port
- * (src/types/gateway.ts). Sign-in/token operations (§4.5 item 1) stay out
- * until the session cookie model lands; no endpoint or wire shape is
- * invented here, and this module never fetches.
+ * L2 — the pending {@link GatewayClient} alternative (src/types/gateway.ts).
+ *
+ * The live client is `IdentityGatewayClient` in src/server/identity-gateway.ts,
+ * which reads the identity project for the signed-in session. This module
+ * never fetches: its client is the test alternative and the fallback that
+ * keeps every call pending where no live client can be built.
  */
 
 import {
@@ -14,9 +16,8 @@ import {
 } from "@/types/gateway";
 
 /**
- * The client wired until the Phase-0 confirmations land. It yields no
- * membership and no claims: every call fails loudly with a pending reason,
- * so no code path can read its output as authorization.
+ * Yields no membership and no claims: every call fails loudly with a pending
+ * reason, so no code path can read its output as authorization.
  */
 export class PendingGatewayClient implements GatewayClient {
   async readPrincipalClaims(): Promise<GatewayClaims> {

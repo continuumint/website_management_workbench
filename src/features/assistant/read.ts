@@ -5,8 +5,8 @@ import "server-only";
  * (plan §5.1; W-01).
  *
  * Reads the pilot site, its assistant configuration versions
- * (assistantConfigVersionsBySite) and its siteReadiness through the pending
- * transport port. The rendered setup fields come only from the typed
+ * (assistantConfigVersionsBySite) and its siteReadiness through the engine
+ * read transport port. The rendered setup fields come only from the typed
  * snapshot shapes; plan §5.1 items the confirmed read surface does not
  * carry (contact purpose, abuse controls, evaluation result, fallback
  * route) are listed as explicit surface gaps, never zero and never a

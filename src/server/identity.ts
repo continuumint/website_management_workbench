@@ -463,10 +463,16 @@ export async function me(
 export async function activeTenants(
   accessToken: string,
   partId: string | null,
+  page: Paged = {},
   transport: IdentityTransport = fetchTransport,
 ): Promise<IdentityResult<TenantPage>> {
   const response = await send(
-    { document: TENANTS_DOCUMENT, variables: {}, accessToken, partId },
+    {
+      document: TENANTS_DOCUMENT,
+      variables: { limit: page.limit, offset: page.offset },
+      accessToken,
+      partId,
+    },
     transport,
   );
   return settle(response, (data) => parseTenants(data.activeTenants));

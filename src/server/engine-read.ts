@@ -5,12 +5,12 @@ import "server-only";
  *
  * Feature read functions (L4) accept a resolved {@link AuthorizedScope} and
  * an {@link EngineReadTransport} port and run every engine read through
- * this classifier. No transport is wired in application code
- * (src/types/engine-transport.ts): this module never fetches and never
- * constructs a transport; tests pass fictional fixture transports.
+ * this classifier. This module never fetches and never constructs a
+ * transport: the live one is `LiveEngineReadTransport` (src/server), the
+ * fictional ones live in tests.
  *
  * Classification rules (kickoff §5):
- *  - the EngineTransportPendingError marker (seam not wired) is `pending`,
+ *  - the EngineTransportPendingError marker (a pending transport) is `pending`,
  *    the screen's gateway-confirmation-pending state, never a failure;
  *  - any other transport rejection is `unavailable` (not-available), never
  *    a count and never `empty`;

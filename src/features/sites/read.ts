@@ -4,12 +4,12 @@ import "server-only";
  * L4, sites feature — server-side read over the sealed data seam (W-01).
  *
  * Reads the pilot site and its siteReadiness from the pinned engine read
- * surface through the pending transport port. The readiness surface decides
+ * surface through the engine read transport port. The readiness surface decides
  * the operator-facing state, never a heuristic: an open gate renders
  * `blocked` with the gate name visible (plan §5.1) and is never worked
  * around. This module must stay server-side (tokens never reach browser
  * JavaScript, plan §6); nothing here dispatches on its own — the transport
- * is injected per call and no production transport exists.
+ * is injected per call; the live transport is built in src/server.
  */
 
 import type { AuthorizedScope } from "@/types/gateway";

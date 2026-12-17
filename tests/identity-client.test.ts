@@ -165,7 +165,7 @@ describe("identity calls", () => {
         },
       },
     });
-    expect(await activeTenants("fictional-access-token", "tenant-a", transport)).toEqual({
+    expect(await activeTenants("fictional-access-token", "tenant-a", {}, transport)).toEqual({
       ok: true,
       value: { items: [{ id: "tenant-a", name: "Tenant A", isPrimary: true }], total: 1 },
     });
@@ -273,7 +273,7 @@ describe("identity answers that grant nothing", () => {
     const dropped = scriptedTransport(new TypeError("fetch failed"));
     expect(await login(CREDENTIALS, dropped.transport)).toEqual({ ok: false, failure: "unreachable" });
     const broken = scriptedTransport({ status: 503, body: null });
-    expect(await activeTenants("fictional-access-token", "tenant-a", broken.transport)).toEqual({
+    expect(await activeTenants("fictional-access-token", "tenant-a", {}, broken.transport)).toEqual({
       ok: false,
       failure: "unreachable",
     });

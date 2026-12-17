@@ -1,20 +1,16 @@
 /**
- * L1 — the engine read transport seam. PENDING.
+ * L1 — the engine read transport seam (GW-C5).
  *
- * The engine REST/GraphQL read surface is pinned (snapshot v0.7, engine
- * commit b88d40db, mirrored in src/gql/engine-schema.graphql), but no
- * dispatch transport is wired in this phase: the seam exists as a port and
- * dispatch design lands:
- *
- *  - no production code may pass an `EngineReadTransport` value other than
- *    one built in a test,
- *  - the transport may never be constructed from environment state, URLs or
- *    credentials in application code.
+ * The engine GraphQL read surface is pinned (snapshot v0.7, engine commit
+ * b88d40db, mirrored in src/gql/engine-schema.graphql). The live
+ * implementation is `LiveEngineReadTransport` in src/server, built from the
+ * session's access token and the selected tenant; the fixtures in tests and
+ * the `EngineTransportPendingError` marker stay the test-only alternatives.
  *
  * Structured errors arrive payload-level as data.<field>.error
- * { code message } per the pinned error contract (GW-C5; kickoff §4.5
- * item 5), so every op returns the payload and the payload-level error
- * side by side instead of throwing on structured engine errors.
+ * { code message } per the pinned error contract (kickoff §4.5 item 5), so
+ * every op returns the payload and the payload-level error side by side
+ * instead of throwing on structured engine errors.
  */
 
 import type {

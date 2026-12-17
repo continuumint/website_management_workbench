@@ -23,7 +23,7 @@ export type EngineTenantResult =
 
 type JsonObject = Record<string, unknown>;
 
-function engineUrl(): string {
+export function engineUrl(): string {
   const raw = process.env.WMS_ENGINE_URL;
   if (raw === undefined || raw.trim() === "") {
     throw new Error("WMS_ENGINE_URL must hold the engine's GraphQL route.");

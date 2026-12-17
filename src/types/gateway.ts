@@ -1,10 +1,12 @@
 /**
  * L1 — gateway contract shapes used by the workbench client boundary.
  *
- * Memberships, claims and capabilities are what kickoff §4.5 items 2-3 ask
- * the gateway to confirm; until those confirmations land these types name
- * the workbench's own derivation vocabulary, not a wire format. No field
- * here claims to be the gateway's confirmed schema.
+ * Memberships, claims and capabilities are what kickoff §4.5 items 2-3 asked
+ * the gateway to confirm (GW-C2, GW-C3). The identity project answers both
+ * for a signed-in session; `IdentityGatewayClient` (src/server) is the only
+ * module that knows that wire shape, and these types name what it derives:
+ * the subject is the account id, a capability is `cap:` plus one role code,
+ * a membership is one authorized tenant partition.
  */
 
 export type GatewayActorId = string;
@@ -12,23 +14,22 @@ export type GatewayActorId = string;
 export type GatewayClaims = {
   /** The identity the gateway says the claims belong to. */
   subject: string | null;
-  /** Capability names the plan §2 roles resolve to once mapping is confirmed. */
+  /** One `cap:` capability per platform role code the account holds. */
   capabilities: readonly string[];
 };
 
 export type GatewayMembership = {
-  /** Part-Id of an authorized partition (kickoff §4.5 item 3, unconfirmed). */
+  /** Part-Id of an authorized partition (kickoff §4.5 item 3). */
   partitionId: string;
   tenantUuid: string;
-  /** Sites inside the partition the principal may act on (unconfirmed). */
+  /** Sites inside the partition the principal may act on; empty until the engine's sites contract lands. */
   siteUuids: readonly string[];
 };
 
 /**
  * One partition membership a validated session carries (W-00 session
  * validation). Same shape as {@link GatewayMembership} so a validated
- * session can stand in for the membership read; the wire shape behind it is
- * unconfirmed (kickoff §4.5 item 3).
+ * session can stand in for the membership read.
  */
 export type ScopeRef = {
   partitionId: string;
@@ -61,10 +62,11 @@ export type ScopeResolution =
   | { status: "pending-gateway-confirmation"; reason: string };
 /**
  * GatewayClient boundary. Lives in L1 because the lint zones forbid L2
- * peer imports: the server-only scope resolver consumes this port while
- * implementations (PendingGatewayClient, fixtures, the future real client)
- * stay in src/clients. Every method names the open Phase-0 confirmation
- * (kickoff §4.5) it blocks on; no endpoint or wire shape is invented here.
+ * peer imports: the server-only scope resolver consumes this port while the
+ * implementations stay apart — the live identity client in src/server, the
+ * pending and fixture alternatives in src/clients. Every method names the
+ * Phase-0 confirmation (kickoff §4.5) it answers; no endpoint or wire shape
+ * is invented here.
  */
 
 export const GATEWAY_CONFIRMATION_IDS = {

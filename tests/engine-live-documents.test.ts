@@ -1,27 +1,29 @@
 /**
- * Live validation of the workbench GraphQL read documents against the real
- * engine harness (`python -m website_management_engine.dev_server`).
+ * Live validation of the workbench GraphQL read documents against the
+ * running stack, through the live engine read transport.
  *
- * Every registered read document is POSTed to a freshly spawned harness and
- * the response is checked in two ways:
+ * Every registered read document is sent by `LiveEngineReadTransport` to
+ * WMS_ENGINE_URL with the access token of a signed-in test account and one
+ * of its tenants as Part-Id, and the answer is checked in two ways:
  *
- * 1. acceptance: HTTP 200, a `data` payload for the document's field and no
- *    error payload (transport `errors` or payload-level `data.<field>.error`).
- * 2. structure: response keys match the TypeScript interfaces declared in
- *    src/gql/documents.ts (generated plan; a key list that lists a key the
- *    interface does not have fails typecheck, and a key list that misses one
- *    the engine returns fails at runtime).
+ * 1. acceptance: the transport returns no error (a top-level GraphQL error
+ *    or a payload-level `data.<field>.error`) for the document's field;
+ * 2. structure: an answer that is not null has the keys of the TypeScript
+ *    interfaces declared in src/gql/documents.ts (generated plan; a key list
+ *    that lists a key the interface does not have fails typecheck, and a key
+ *    list that misses one the engine returns fails at runtime).
  *
- * The harness (and its TEST_DATABASE_URL) is spawned here; when python, the
- * wme database or the engine repo is unavailable the whole suite SKIPS with
- * the reason. Set WMS_ENGINE_URL to exercise an already-running harness.
+ * The suite SKIPS, naming why, until the stack is configured: WMS_ENGINE_URL,
+ * WMS_IDENTITY_URL and the WMS_TEST_EMAIL / WMS_TEST_PASSWORD of an account
+ * that holds at least one tenant. Nothing here is mocked: the answers are
+ * the engine's.
  */
 
-import { spawn } from "node:child_process";
-import path from "node:path";
-import { createConnection, createServer, type AddressInfo } from "node:net";
-
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { engineUrl } from "@/server/engine";
+import { activeTenants, login, logout } from "@/server/identity";
+import { LiveEngineReadTransport } from "@/server/live-engine-transport";
 
 import {
   analyticsConnectionListQuery,
@@ -90,17 +92,6 @@ import {
   type TranslationPolicyVersionQueryResult,
 } from "@/gql/documents";
 
-const ENGINE_REPO_ROOT = path.resolve(
-  import.meta.dirname,
-  "..",
-  "..",
-  "website_management_engine",
-);
-const DATABASE_URL =
-  process.env.WMS_TEST_DATABASE_URL ??
-  "postgresql+psycopg2://wme:wme-local@127.0.0.1:5433/wme";
-const READINESS_TIMEOUT_MS = 30_000;
-const READINESS_INTERVAL_MS = 500;
 
 /**
  * Compiles a key list whose literal must name every key of `E` and nothing
@@ -351,198 +342,47 @@ const plan = {
     elementKeys: shapeOf<NonNullable<NonNullable<SocialAccountsBySiteQueryResult["socialAccountsBySite"]>["socialAccountConnectionList"]>[number]>({ partitionKey: true, connectionUuid: true, siteUuid: true, tenantUuid: true, platform: true, accountHandle: true, credentialRef: true, mappingNotes: true, status: true, linkedBy: true, revision: true, createdBy: true, createdAt: true, updatedBy: true, updatedAt: true }),
   } satisfies PlanOf<typeof socialAccountsBySiteQuery>,
 };
-
-/**
- * Reachability probe for the harness's PostgreSQL: a TCP connect is the
- * reachability signal; PostgreSQL itself is silent until it receives a
- * startup packet, so the connection is torn down without a protocol
- * exchange. Returns null when reachable, else the last failure reason.
- */
-function probeTcp(host: string, port: number): Promise<string | null> {
-  const attempt = () =>
-    new Promise<string | null>((resolve) => {
-      const socket = createConnection({ host, port });
-      let done = false;
-      const finish = (why: string | null) => {
-        if (done) return;
-        done = true;
-        socket.destroy();
-        resolve(why);
-      };
-      socket.setTimeout(3_000, () => finish("connection attempt timed out"));
-      socket.on("connect", () => finish(null));
-      socket.on("error", (err) => finish(err.message));
-    });
-
-  return (async () => {
-    let last = "no attempt";
-    for (let attemptNo = 1; attemptNo <= 3; attemptNo++) {
-      const failure = await attempt();
-      if (failure === null) return null;
-      last = failure;
-      await new Promise((resolve) => setTimeout(resolve, 1_000));
-    }
-    return last;
-  })();
-}
-
-
 const entries: PlanRuntime[] = Object.values(plan) as PlanRuntime[];
 
-
-const PRINCIPAL = { endpoint_id: "wme-live-test", part_id: "live-documents" };
-
-type GqlBody = {
-  data?: Record<string, unknown>;
-  errors?: Array<{ message?: string }>;
-};
-
-async function dispatch(
-  url: string,
-  query: string,
-  variables: object,
-): Promise<{ status: number; body: GqlBody }> {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Test-Principal": JSON.stringify(PRINCIPAL),
-    },
-    body: JSON.stringify({ query, variables }),
-    signal: AbortSignal.timeout(10_000),
-  });
-  const text = await response.text();
-  let body: GqlBody;
-  try {
-    body = JSON.parse(text) as GqlBody;
-  } catch {
-    throw new Error(
-      `harness returned non-JSON (status ${response.status}): ${text.slice(0, 200)}`,
-    );
-  }
-  return { status: response.status, body };
-}
-
-async function freePort(): Promise<number> {
-  const server = createServer();
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const port = (server.address() as AddressInfo).port;
-  await new Promise((resolve) => server.close(resolve));
-  return port;
-}
-
-function sortedKeys(value: Record<string, unknown>): string[] {
-  return Object.keys(value).sort();
-}
+const SKIP_UNCONFIGURED =
+  "WMS_ENGINE_URL is not set, so no engine route is configured for the live document run.";
 
 describe("live engine read documents", () => {
-  let engineUrl: string | null = null;
-  let skipReason: string | null = "python or the engine repo is unavailable";
-  let child: ReturnType<typeof spawn> | null = null;
+  let skipReason: string | null = SKIP_UNCONFIGURED;
+  let transport: LiveEngineReadTransport | null = null;
+  let accessToken: string | null = null;
 
   beforeAll(async () => {
-    const configured = process.env.WMS_ENGINE_URL;
-    if (configured) {
-      engineUrl = configured.endsWith("/graphql")
-        ? configured
-        : `${configured.replace(/\/$/, "")}/graphql`;
-      skipReason = null;
+    if (!process.env.WMS_ENGINE_URL) return;
+    const email = process.env.WMS_TEST_EMAIL;
+    const password = process.env.WMS_TEST_PASSWORD;
+    if (!email || !password) {
+      skipReason = "WMS_TEST_EMAIL and WMS_TEST_PASSWORD are not set, so no account can sign in for the live document run.";
       return;
     }
-
-    let startup: Promise<Error | null> | null = null;
-    let lastError: string | null = null;
-    try {
-      const port = await freePort();
-      const url = `http://127.0.0.1:${port}/graphql`;
-      const stderr: string[] = [];
-      child = spawn(
-        "python",
-        ["-m", "website_management_engine.dev_server", "--port", String(port)],
-        {
-          cwd: ENGINE_REPO_ROOT,
-          env: { ...process.env, TEST_DATABASE_URL: DATABASE_URL },
-          stdio: ["ignore", "ignore", "pipe"],
-        },
-      );
-      child.stderr?.on("data", (chunk: Buffer) => {
-        stderr.push(chunk.toString());
-      });
-      startup = new Promise<Error | null>((resolve) => {
-        child?.on("error", (err: NodeJS.ErrnoException) =>
-          resolve(
-            err.code === "ENOENT"
-              ? new Error("python is not on PATH")
-              : new Error(`could not spawn the engine harness: ${err.message}`),
-          ),
-        );
-        child?.on("exit", (code) =>
-          resolve(
-            code === null
-              ? null
-              : new Error(
-                  `engine harness exited early (code ${code}): ${stderr
-                    .join("")
-                    .trimEnd()
-                    .slice(-300)}`,
-                ),
-          ),
-        );
-      });
-
-      const deadline = Date.now() + READINESS_TIMEOUT_MS;
-      let ready = false;
-      while (Date.now() < deadline) {
-        const stopped = await Promise.race([startup, Promise.resolve(null)]);
-        if (stopped instanceof Error) {
-          skipReason = stopped.message;
-          return;
-        }
-        try {
-          const { body } = await dispatch(url, "{ ping }", {});
-          if (!body.errors) {
-            ready = true;
-            break;
-          }
-        } catch (err) {
-          lastError = err instanceof Error ? err.message : String(err);
-        }
-        await new Promise((resolve) => setTimeout(resolve, READINESS_INTERVAL_MS));
-      }
-      if (!ready) {
-        skipReason = `engine harness never answered ${url}: ${lastError ?? "readiness timed out"}`;
-        return;
-      }
-
-      const dbMatch = DATABASE_URL.match(/@([^:/]+):(\d+)/);
-      if (!dbMatch) throw new Error(`TEST_DATABASE_URL is not parseable: ${DATABASE_URL}`);
-      const dbFailure = await probeTcp(dbMatch[1] as string, Number(dbMatch[2]));
-      if (dbFailure) {
-        skipReason = `wme PostgreSQL database is unavailable on ${dbMatch[1]}:${dbMatch[2]}: ${dbFailure}`;
-        return;
-      }
-
-      const { body } = await dispatch(url, "{ siteList { total } }", {});
-      if (body.errors?.some((error) => error.message)) {
-        skipReason = `database unavailable: ${body.errors.map((error) => error.message).join("; ")}`;
-        return;
-      }
-      engineUrl = url;
-      skipReason = null;
-    } catch (err) {
-      skipReason = `could not start the engine harness: ${err instanceof Error ? err.message : String(err)}`;
+    const signedIn = await login({ email, password });
+    if (!signedIn.ok || signedIn.value.kind === "mfa") {
+      skipReason = `The identity route did not sign in ${email} (${signedIn.ok ? "it asked for a one-time code" : signedIn.failure}), so the live document run has no session.`;
+      return;
     }
+    const token = signedIn.value.pair.accessToken;
+    const tenants = await activeTenants(token, null);
+    const tenant = tenants.ok ? tenants.value.items[0] : undefined;
+    if (tenant === undefined) {
+      skipReason = `The identity route listed no tenant for ${email}, so the live document run has no Part-Id.`;
+      return;
+    }
+    accessToken = token;
+    transport = new LiveEngineReadTransport({
+      url: engineUrl(),
+      accessToken: token,
+      partId: tenant.id,
+    });
+    skipReason = null;
   }, 60_000);
 
   afterAll(async () => {
-    if (!child) return;
-    const exited = new Promise<void>((resolve) => child?.on("exit", resolve));
-    child.kill();
-    await Promise.race([
-      exited,
-      new Promise((resolve) => setTimeout(resolve, 5_000)),
-    ]);
-    if (!child.exitCode) child.kill("SIGKILL");
+    if (accessToken !== null) await logout(accessToken, null);
   });
 
   it("maps every registered read document", () => {
@@ -553,46 +393,30 @@ describe("live engine read documents", () => {
 
   for (const entry of entries) {
     it(entry.doc.name, async (ctx) => {
-      if (skipReason) {
-        ctx.skip(true, skipReason);
+      if (skipReason || transport === null) {
+        ctx.skip(true, skipReason ?? SKIP_UNCONFIGURED);
         return;
       }
-      const { status, body } = await dispatch(
-        engineUrl as string,
-        entry.doc.document,
-        entry.vars,
-      );
-      expect(status).toBe(200);
-      expect(body.errors ?? []).toEqual([]);
-      expect(body.data ?? undefined, `data.${entry.dataKeys[0]} is missing`).toBeDefined();
-      expect(sortedKeys(body.data as Record<string, unknown>)).toEqual(
-        [...entry.dataKeys].sort(),
-      );
+      const { payload, error } = await transport.post(entry.doc, entry.vars);
+      expect(error, `data.${entry.dataKeys[0]} came back as an error`).toBeNull();
 
-      const data = body.data as Record<string, unknown>;
-      const field = entry.dataKeys[0] as string;
-      const envelope = data[field];
-      if (
-        envelope !== null &&
-        typeof envelope === "object" &&
-        !Array.isArray(envelope)
-      ) {
+      if (payload === null) return;
+      const data = payload as Record<string, unknown>;
+      expect(sortedKeys(data)).toEqual([...entry.dataKeys].sort());
+
+      const envelope = data[entry.dataKeys[0] as string];
+      if (envelope !== null && typeof envelope === "object") {
         if ("error" in envelope) {
-          throw new Error(
-            `engine rejected ${entry.doc.name}: ${JSON.stringify(envelope)}`,
-          );
+          throw new Error(`engine rejected ${entry.doc.name}: ${JSON.stringify(envelope)}`);
         }
-        if (entry.envelopeKeys) {
+        if (entry.envelopeKeys && !Array.isArray(envelope)) {
           expect(sortedKeys(envelope as Record<string, unknown>)).toEqual(
             [...entry.envelopeKeys].sort(),
           );
         }
         if (entry.elementKeys) {
           const records = Object.entries(envelope as Record<string, unknown>).find(
-            ([, value]) =>
-              Array.isArray(value) &&
-              value.length > 0 &&
-              typeof value[0] === "object",
+            ([, value]) => Array.isArray(value) && value.length > 0 && typeof value[0] === "object",
           );
           if (records) {
             const first = (records[1] as unknown[])[0] as Record<string, unknown>;
@@ -603,3 +427,7 @@ describe("live engine read documents", () => {
     });
   }
 });
+
+function sortedKeys(value: Record<string, unknown>): string[] {
+  return Object.keys(value).sort();
+}
