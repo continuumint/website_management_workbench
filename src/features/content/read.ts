@@ -2,13 +2,11 @@ import "server-only";
 
 /**
  * L4, content feature — server-side reads over the sealed data seam (W-03
- * preview, contract v0.3). Read paths only: the decision queue and document
- * lineage are views over decisionRequestList and
- * contentDocument(versions)(ByDocument). No screen here dispatches a
- * mutation; the phase-3 decision surface that will call
- * recordContentDecision under the signed-in person hangs off these reads
- * later (DECISION_IDENTITY_NOTE), and mutation documents stay undispatched
- * exactly like every earlier read-only guard.
+ * preview, contract v0.3). The decision queue and document lineage are views
+ * over decisionRequestList and contentDocument(versions)(ByDocument). A
+ * pending decision row carries the binding its decision form sends
+ * (DECISION_IDENTITY_NOTE); the write itself lives in
+ * src/server/content-decision.ts.
  */
 
 import type { AuthorizedScope } from "@/types/gateway";
@@ -26,6 +24,7 @@ import {
   gateOpenAvailability,
 } from "@/lib/read-outcome";
 import type { SiteReadinessView } from "@/types/read-views";
+import { type DecisionBinding, pendingRowBinding } from "@/types/content-decision";
 
 /**
  * The human-identity rule E-05 proved at the engine: a content decision is
@@ -172,6 +171,9 @@ export type DecisionRowView = {
   requestedBy: string | null;
   status: string | null;
   resolvedDecisionUuid: string | null;
+  revision: number | null;
+  /** The binding a decision form sends; a row that is not pending has none. */
+  binding: DecisionBinding | null;
   updatedAt: string | null;
 };
 
@@ -193,6 +195,8 @@ function decisionViewFor(row: DecisionRequest): DecisionRowView {
     requestedBy: row.requestedBy,
     status: row.status,
     resolvedDecisionUuid: row.resolvedDecisionUuid,
+    revision: row.revision,
+    binding: pendingRowBinding(row),
     updatedAt: row.updatedAt,
   };
 }

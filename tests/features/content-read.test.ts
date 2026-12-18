@@ -161,6 +161,24 @@ describe("readDecisionQueueView", () => {
     expect(DECISION_IDENTITY_NOTE).toContain("approved_by is rejected");
   });
 
+  it("carries the decision binding of a row only while the request is pending", async () => {
+    const result = await readDecisionQueueView({
+      scope,
+      transport: new FixtureEngineTransport({
+        decisionRequests: FICTIONAL_DECISION_REQUESTS,
+      }),
+    });
+    const [pending, decided] = result.data?.rows ?? [];
+    expect(pending).toMatchObject({ requestUuid: "request-fictional-0001", status: "pending", revision: 1 });
+    expect(pending?.binding).toEqual({
+      requestUuid: "request-fictional-0001",
+      subjectHash: "sha256-fictional-subject-0001",
+      expectedRevision: 1,
+    });
+    expect(decided).toMatchObject({ requestUuid: "request-fictional-0002", status: "approved", revision: 2 });
+    expect(decided?.binding).toBeNull();
+  });
+
   it("maps open readiness gates to blocked before any decision recording", async () => {
     const result = await readDecisionQueueView({
       scope,

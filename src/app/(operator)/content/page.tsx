@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+
 import { Panel } from "@/components/kit/panel";
 import { ScreenHeader } from "@/components/kit/screen-header";
 import {
@@ -8,45 +10,72 @@ import {
 import {
   ContentDecisionQueuePanel,
   ContentDocumentPanel,
+  DecisionOutcomeNotice,
+  decisionResult,
+  decisionResultPath,
+  type DecisionResultParams,
+  type DecisionResultView,
 } from "@/features/content/panels";
+import { recordContentDecision } from "@/server/content-decision";
 import { getSession } from "@/server/session";
 
 import { engineReadScreen } from "../engine-read-screen";
 
 /**
- * L5 — content/review screen (W-03 preview, contract v0.3). Read paths
- * only: documents, version lineage and the decision queue behind
- * contentDocumentList and decisionRequestList. The future decision
- * surface renders decisions under the signed-in person's identity;
- * approved_by is rejected by the engine and this screen states that
- * explicitly with no working control. Per-document version lineage hangs
- * off a future subpage and is not shown here.
+ * L5 — content/review screen (W-03 preview, contract v0.3). Documents and
+ * the decision queue behind contentDocumentList and decisionRequestList; a
+ * pending request is approved or rejected from its row and the outcome
+ * returns to this page in the query. Per-document version lineage hangs off
+ * a future subpage and is not shown here.
  */
 
-function ContentBody({ view }: { view: ContentView }) {
+type ContentSearch = DecisionResultParams;
+
+function ContentBody({
+  view,
+  outcome,
+  decideAction,
+}: {
+  view: ContentView;
+  outcome: DecisionResultView | null;
+  decideAction: (formData: FormData) => Promise<void>;
+}) {
   return (
     <>
       <ContentDocumentPanel view={view.documents} />
-      <ContentDecisionQueuePanel view={view.decisions} />
+      <ContentDecisionQueuePanel
+        view={view.decisions}
+        outcome={outcome}
+        decideAction={decideAction}
+      />
     </>
   );
 }
 
-export default async function ContentPage() {
+export default async function ContentPage({
+  searchParams,
+}: {
+  searchParams?: Promise<ContentSearch>;
+}) {
   const session = await getSession();
+  const params = (await searchParams) ?? {};
+  const outcome = decisionResult(params);
   return (
     <>
       <ScreenHeader
         eyebrow="Publishing"
         title="Content"
         note={`Review note: ${DECISION_IDENTITY_NOTE}`}
-        purpose="Content documents, version lineage (locale and content hash per version) and the human review queue from the Website Engine, per site. Review requests name their subject and requester; this phase reads them and dispatches nothing."
+        purpose="Content documents, version lineage (locale and content hash per version) and the human review queue from the Website Engine, per site. Review requests name their subject and requester; a pending request is approved or rejected from its row, under the signed-in person and bound to the subject hash and revision the row shows. Per-document version lineage hangs off the document subpage."
       />
+      <DecisionOutcomeNotice outcome={outcome} />
       {await engineReadScreen({
         screen: "content",
         session,
         read: (input) => readContentView(input),
-        render: (view) => <ContentBody view={view} />,
+        render: (view) => (
+          <ContentBody view={view} outcome={outcome} decideAction={decideAction} />
+        ),
       })}
       <Panel
         title="Version lineage"
@@ -60,4 +89,9 @@ export default async function ContentPage() {
       </Panel>
     </>
   );
+}
+
+async function decideAction(formData: FormData): Promise<void> {
+  "use server";
+  redirect(decisionResultPath(await recordContentDecision(formData)));
 }

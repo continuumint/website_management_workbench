@@ -36,7 +36,7 @@ const LIVE_PAGES: ReadonlyArray<readonly [string, () => Promise<ReactElement>]> 
   ["sites", () => SitesPage()],
   ["leads", () => LeadsPage()],
   ["connections", () => ConnectionsPage()],
-  ["content", () => ContentPage()],
+  ["content", () => ContentPage({ searchParams: Promise.resolve({}) })],
   ["release", () => ReleasePage()],
   ["locales", () => LocalesPage()],
   ["measurement", () => MeasurementPage()],
@@ -122,9 +122,11 @@ describe("console routes with a signed-in session", () => {
   });
 
   it("the content route still states the human-identity decision note", async () => {
-    const html = await htmlOf(() => ContentPage());
+    const html = await htmlOf(() => ContentPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain("recorded under the signed-in person");
     expect(html).toContain("approved_by is rejected");
+    expect(html).toContain("approved or rejected from its row");
+    expect(html).not.toContain("dispatches nothing");
   });
 
   it("the overview names the chosen tenant with a link back to the tenant choice", async () => {

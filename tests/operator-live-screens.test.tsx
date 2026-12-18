@@ -57,7 +57,7 @@ const PAGES: ReadonlyArray<readonly [string, () => Promise<ReactElement>]> = [
   ["sites", () => SitesPage()],
   ["leads", () => LeadsPage()],
   ["connections", () => ConnectionsPage()],
-  ["content", () => ContentPage()],
+  ["content", () => ContentPage({ searchParams: Promise.resolve({}) })],
   ["release", () => ReleasePage()],
   ["locales", () => LocalesPage()],
   ["measurement", () => MeasurementPage()],
@@ -310,7 +310,7 @@ describe("screens reading the recorded site", () => {
   });
 
   it("content renders documents and decisions when the engine answers both lists", async () => {
-    const html = await htmlOf(() => ContentPage());
+    const html = await htmlOf(() => ContentPage({ searchParams: Promise.resolve({}) }));
     expect(html).toContain("Fictional getting started");
     expect(html).toContain("fictional-getting-started");
     expect(html).toContain("Fictional pricing");
@@ -318,6 +318,25 @@ describe("screens reading the recorded site", () => {
     expect(html).toContain("recorded under the signed-in person");
     expect(html).toContain("approved_by is rejected");
     expect(html).not.toContain('data-availability-code=');
+  });
+
+  it("content shows a decision outcome from the query and offers the retry on a still-pending row", async () => {
+    const html = await htmlOf(() =>
+      ContentPage({
+        searchParams: Promise.resolve({
+          result: "not-recorded",
+          message: "Nothing was recorded; try again.",
+          form: "decision",
+          request: "request-fictional-0001",
+          revision: "1",
+        }),
+      }),
+    );
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("Nothing was recorded; try again.");
+    expect(html).toContain("Approve again");
+    expect(html).toContain('name="requestUuid" value="request-fictional-0001"');
+    expect(html).toContain("approved (decision decision-fictional-0001): no decision control");
   });
 
   it("release renders manifests and the detail of the first one", async () => {

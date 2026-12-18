@@ -13,9 +13,11 @@
  * later phase. The mutation dispatch ban holds by construction (the read
  * documents are the only ones registered in `readDocuments`) and the guard
  * keeps it honest: a read document that mentions a mutation is a violation
- * (kickoff §6, plan §12 guard). The one exception is `createTenantMutation`,
- * the administration mutation of the identity plan (§11.3), which is
- * dispatched by src/server/engine.ts and never registered as a read.
+ * (kickoff §6, plan §12 guard). The two exceptions are `createTenantMutation`,
+ * the administration mutation of the identity plan (§11.3) dispatched by
+ * src/server/engine.ts, and `recordContentDecisionMutation`, the human
+ * content decision dispatched by src/server/content-decision.ts; neither is
+ * registered as a read.
  */
 
 export type EngineReadDocument<V = unknown, R = unknown> = {
@@ -1840,6 +1842,63 @@ export const createTenantMutation: EngineReadDocument<CreateTenantMutationVars, 
       status
     }
     replayed
+    error {
+      code
+      message
+    }
+  }
+}`,
+};
+
+export type RecordContentDecisionMutationVars = {
+  action: string;
+  expectedRevision?: number;
+  requestUuid: string;
+  subjectHash: string;
+};
+export type RecordContentDecisionMutationResult = {
+  recordContentDecision: {
+    decisionRequest: {
+      requestUuid: string | null;
+      status: string | null;
+      revision: number | null;
+      resolvedDecisionUuid: string | null;
+      updatedBy: string | null;
+    } | null;
+    decision: {
+      decisionUuid: string | null;
+      action: string | null;
+      subjectHash: string | null;
+      decidedBy: string | null;
+    } | null;
+    error: { code: string | null; message: string | null } | null;
+  } | null;
+};
+/**
+ * The decision authority is the gateway principal of the request, so the
+ * document declares no `approvedBy` variable: the engine rejects a supplied
+ * one (FORBIDDEN) and the workbench never sends it.
+ */
+export const recordContentDecisionMutation: EngineReadDocument<
+  RecordContentDecisionMutationVars,
+  RecordContentDecisionMutationResult
+> = {
+  name: "recordContentDecision",
+  document: `mutation RecordContentDecision($action: String!, $expectedRevision: Int, $requestUuid: String!, $subjectHash: String!) {
+  recordContentDecision(action: $action, expectedRevision: $expectedRevision, requestUuid: $requestUuid, subjectHash: $subjectHash) {
+    decisionRequest {
+      requestUuid
+      status
+      revision
+      resolvedDecisionUuid
+      updatedBy
+    }
+    decision {
+      decisionUuid
+      action
+      subjectHash
+      decidedBy
+    }
     error {
       code
       message

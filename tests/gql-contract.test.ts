@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { validateDocumentAgainstSchema, parseOperationDocument, parseSdl } from "@/gql/contract";
-import { createTenantMutation, readDocuments } from "@/gql/documents";
+import { createTenantMutation, readDocuments, recordContentDecisionMutation } from "@/gql/documents";
 
 const snapshot = readFileSync(
   new URL("../src/gql/engine-schema.graphql", import.meta.url),
@@ -37,14 +37,28 @@ describe("engine document contract", () => {
       ).not.toThrow(entry.name);
     }
   });
-  it("keeps the one administration mutation out of the read set and valid against the snapshot's Mutations type", () => {
-    expect(readDocuments.map((entry) => entry.name)).not.toContain("createTenant");
-    const operations = parseOperationDocument(createTenantMutation.document);
-    expect(operations).toHaveLength(1);
-    expect(operations[0]?.op).toBe("mutation");
-    expect(() =>
-      validateDocumentAgainstSchema(createTenantMutation.document, schema, "Mutations"),
-    ).not.toThrow();
+  it.each([createTenantMutation, recordContentDecisionMutation])(
+    "keeps the $name mutation out of the read set and valid against the snapshot's Mutations type",
+    (mutation) => {
+      expect(readDocuments.map((entry) => entry.name)).not.toContain(mutation.name);
+      const operations = parseOperationDocument(mutation.document);
+      expect(operations).toHaveLength(1);
+      expect(operations[0]?.op).toBe("mutation");
+      expect(() =>
+        validateDocumentAgainstSchema(mutation.document, schema, "Mutations"),
+      ).not.toThrow();
+    },
+  );
+
+  it("declares the decision's variables without approvedBy", () => {
+    const operations = parseOperationDocument(recordContentDecisionMutation.document);
+    expect(Array.from(operations[0]?.variables.keys() ?? [])).toEqual([
+      "action",
+      "expectedRevision",
+      "requestUuid",
+      "subjectHash",
+    ]);
+    expect(recordContentDecisionMutation.document).not.toMatch(/approvedBy/);
   });
 
   it("mirrors the frozen engine snapshot byte for byte", () => {
