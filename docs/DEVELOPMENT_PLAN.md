@@ -1,7 +1,9 @@
 # Website Management Workbench — Development Plan
 
-**Status (updated December 11, 2026):** Foundation (W-00) and the read-path screens of W-01/W-03/W-04/W-05/W-06/W-07 are code-complete behind a pending session: every operator route renders the explicit gateway-confirmation-pending state and dispatches no request, because ANALYSIS_AND_KICKOFF §4.5's seven gateway confirmations are still unresolved. W-02 ads screens are deferred; the Marketing surface is absent from the pinned engine contract snapshot. Sign-in, live sessions, live Marketing intake, A2A and any authorized read are not delivered. Per-package state is appended to the §11 table; the runbook and confirmation checklist are [GATEWAY_CONFIRMATION_CHECKLIST.md](./GATEWAY_CONFIRMATION_CHECKLIST.md). The original planning text below is unchanged.
-**Version:** 1.0 · **Date:** December 10, 2026  
+**Status:** Operators can sign in, select a tenant, administer accounts, read Engine records and record a content decision. The pilot still needs assistant configuration and an authorized Marketing inbox. See the [delivery plan](../../DEVELOPMENT_PLAN.md) and [gateway checklist](GATEWAY_CONFIRMATION_CHECKLIST.md).
+
+**Version:** 1.1 · **Date:** December 23, 2026
+
 **Project:** `C:\Users\bibo7\gitrepo\continuumint\website_management_workbench`
 
 ## 1. Purpose and references
@@ -21,7 +23,7 @@ Use `continuumint` as the project location instead of the architecture document'
 
 ## 2. Users, permissions and decision boundaries
 
-The role names below are proposed product capabilities; finalize their gateway claim mapping before implementation. Website membership does not confer lead PII access or ad approval authority.
+The [Identity service](../../website_management_identity_engine/docs/DEVELOPMENT_PLAN.md) defines only platform admin and tenant admin. The table below describes product capabilities, not additional Identity roles. Each owning service must authorize its own actions; website membership alone grants neither contact access nor ad approval.
 
 | User capability | Main work | Server enforcement |
 |---|---|---|
@@ -157,7 +159,7 @@ flowchart TD
 
 ## 6. Authentication, request security and tenant context
 
-Follow the supplier server boundary: tokens never enter browser JavaScript, serialized props, URLs, logs, analytics or local storage. Prefer an opaque Secure/httpOnly/SameSite session cookie backed by server-held tokens; confirm the supported gateway/session mechanism in Phase 0. If using an encrypted token cookie, validate size, rotation and invalidation rather than copying a legacy implementation unchanged.
+Keep tokens out of browser JavaScript, serialized props, URLs, logs, analytics and local storage. The server seals the session in `wb_session` and temporary MFA state in `wb_mfa`. Verify cookie size, Secure/httpOnly/SameSite settings, rotation and invalidation on the operator origin.
 
 Verify origin/CSRF protection for mutations and secure cookie/session rotation. Clear session and cached scope on sign-out and expiry. Use authorized tenant/site context on every request and server action; a browser-selected partition is not authority.
 
@@ -250,9 +252,21 @@ Display content and human decisions separately from agent suggestions. Keep revi
 
 ## 11. Delivery backlog
 
-All packages are **not started**. Backend and provider readiness gate controls independently.
+Prioritize W-01. An Engine read establishes what was recorded, not whether a provider acted. The [integration log](../../website_management_identity_engine/docs/decisions.tsv) records browser checks; its phase numbers are local to that work.
 
-Update after the read-path implementation wave (December 11, 2026): the columns below were appended; the original planning text of this section is unchanged. "Code-complete" means typecheck, lint, vitest (19 files, 160 tests) and production build pass, with the transport seam and session deliberately unwired pending §4.5 gateway confirmations.
+| Package | System phase | Implemented | Remaining acceptance work |
+|---|---|---|---|
+| W-00 Foundation | 0–1 | Sign-in/MFA, sealed session, tenant choice, administration, scoped reads and availability states | Verify revocation, origin checks and cache isolation on the deployment. `resolveSessionScope` takes the first listed site; require explicit selection for multi-site actions. **Gap-closing test: add `tests/session-revocation.test.ts` (revoked session cannot read or mutate), `tests/origin-rejection.test.ts` (cross-origin mutations rejected), `tests/rsc-cache-isolation.test.tsx` (cross-user lead results never share an RSC cache) and `tests/multi-site-selection.test.tsx` (multi-site actions require explicit selection after `resolveSessionScope` returns the first site).** |
+| W-01 Lead pilot | 1 | Sites/Assistant, Connections and Leads read Engine data. Contact details remain denied. Overview has no health projection. | Add person-bound setup and activation, health, authorized Marketing inbox/detail and notification. Prove receipt visibility and cross-tenant denial with no CRM controls. **Gap-closing test: add `tests/features/setup-activation.test.tsx` (person-bound setup blocks until Marketing Engine certifies the gate), `tests/features/operator-health.test.tsx` (overview health projection sourced from the owning service), `tests/features/lead-receipt-visibility.test.tsx` (received lead visible to the permitted operator, denied to other tenants) and `tests/features/leads-cross-tenant-denial.test.tsx` (no CRM controls exposed).** |
+| W-02 Ads | 2 | Deferred; no Ads route | Use Marketing-owned APIs for account readiness, exact-draft review and reports. Reject changed budgets or accounts. **Gap-closing test: deferred with the package; add `tests/features/ads-read.test.tsx`, `tests/features/ads-decision.test.tsx` and `tests/features/ads-budget-invalidation.test.tsx` only when the Marketing Engine ads surface lands.** |
+| W-03 Content/review | 3 | Content reads and `src/server/content-decision.ts` bind the decision to the signed-in person, request, hash and revision. Ambiguous results trigger readback. | Finish draft editing, import review and version diffs. Retest stale, repeated, lost-response and service-principal cases. **Gap-closing test: add `tests/features/content-edit.test.tsx` (draft editing binds to revision), `tests/features/content-import-review.test.tsx` (import review surfaces provenance), `tests/features/content-version-diff.test.tsx` (source/version diff) and the four retry/conflict tests `tests/content-decision-stale.test.ts`, `tests/content-decision-repeated.test.ts`, `tests/content-decision-lost-response.test.ts`, `tests/content-decision-service-principal.test.ts`.** |
+| W-04 Releases | 4 | Manifest, check and deployment reads | Review the complete authorized target and inputs. Distinguish dispatch from verified deployment and demonstrate rollback. **Gap-closing test: add `tests/features/release-target-review.test.tsx` (complete authorized target and inputs rendered), `tests/features/release-deploy-verified.test.tsx` (dispatch distinct from verified deployment) and `tests/features/release-rollback.test.tsx` (rollback path demonstrated).** |
+| W-05 Locales/cutover | 5–6 | Locale coverage reads | Show missing and stale required translations, review RTL and reconcile migration evidence. **Gap-closing test: add `tests/features/locales-stale-required.test.tsx` (missing/stale required translations block), `tests/features/locales-rtl.test.tsx` (RTL rendering review) and `tests/features/locales-cutover.test.tsx` (migration reconciliation evidence).** |
+| W-06 Performance/ops | 7 | Measurement and performance reads | Show source freshness, proposal provenance, monitoring and paused schedules. Require GW-C6 before operator chat; no chat decisions. **Gap-closing test: add `tests/features/measurement-freshness.test.tsx` (source freshness rendered, no fake zeros), `tests/features/performance-proposal-lineage.test.tsx` (proposal provenance linked to source content versions and metrics), `tests/features/monitoring-read.test.tsx` (monitoring surface), `tests/features/schedules-paused.test.tsx` (paused schedules visible), `tests/features/operator-chat-gate.test.tsx` (GW-C6 enforced before operator chat) and `tests/features/operator-chat-no-decisions.test.tsx` (chat never records a decision).** |
+| W-07 Social | 8 | Social records and previews | Bind human decisions to the exact version and destination. Show partial and unknown outcomes and reconcile before retry. **Gap-closing test: add `tests/features/social-decision-binding.test.tsx` (decision bound to exact version and destination), `tests/features/social-partial-outcome.test.tsx` (partial destination success rendered per destination), `tests/features/social-revoke-credential.test.tsx` (revoked credential path) and `tests/features/social-reconcile.test.ts` (ambiguous outcome reconciles before retry).** |
+
+<details>
+<summary>Historical evidence pointers — December 11, 2026, before session integration</summary>
 
 | Package | System phase | Deliverables | Done when | Delivered state (2026-12-11) | Evidence pointer |
 |---|---|---|---|---|---|
@@ -264,6 +278,8 @@ Update after the read-path implementation wave (December 11, 2026): the columns 
 | W-05 Locales/cutover | 5–6 | Coverage, stale translations, RTL and migration reconciliation | Required locales block correctly and cutover evidence reviewable | Read-path screens code-complete behind a pending session; RTL and localized disclosure rendering not yet exercised | `src/features/locales/`, `src/app/(operator)/locales` |
 | W-06 Performance/ops | 7 | Source-specific analytics/GEO, proposals, monitoring, agent relay and paused schedules | No fake zeros, no chat decisions, task ownership and provenance pass | Performance and measurement read-path screens code-complete behind a pending session. Monitoring/agent/schedules surfaces, operator chat and the A2A relay runtime are NOT delivered | `src/features/performance/`, `src/features/measurement/`, `src/app/(operator)/{performance,measurement}` |
 | W-07 Social | 8 | Three platform previews, account-bound decisions, schedule/results/recovery | Exact-version invalidation and partial/unknown outcomes pass | Read-path previews code-complete on contract v0.7 (engine commit b88d40db9d994c6427bbbb03b6e9afcf86665cfa) behind a pending session; publishing rendered as prose, no live platform calls | `src/features/social/`, `src/app/(operator)/social` |
+
+</details>
 
 ## 12. Validation and implementation handoff
 
@@ -282,5 +298,21 @@ Update after the read-path implementation wave (December 11, 2026): the columns 
 Use component tests for meaningful state and interaction behavior, typed contract checks, browser tests against seeded fictional fixtures, and separately recorded cross-service acceptance. Run typecheck, lint, production build and relevant tests before certifying a UI phase.
 
 Do not equate a working fixture screen with live Marketing, analytics, ads or social certification. Preserve sanitized evidence and state which integration is blocked. Before implementation, assign owners for session design, gateway roles, inbox/PII permission, public-widget hosting, contract generation, visual design and provider readiness.
+
+## 13. Evidence index
+
+This section maps each delivery package (W-00 through W-07) and the cross-cutting transport seam to the test files that exercise it today. Paths are project-root relative. The lists below only describe what is currently exercised; the gap-closing tests named in §11 are recorded separately and are not yet on disk. Files named in this index were verified to exist as of 2026-12-24.
+
+| Package | Test files (project-root relative) |
+|---|---|
+| W-00 Foundation | `tests/admin-actions.test.ts`, `tests/gateway-scope.test.ts`, `tests/gateway-client.test.ts`, `tests/identity-client.test.ts`, `tests/identity-gateway.test.ts`, `tests/availability-mapping.test.ts`, `tests/availability-state.test.tsx` |
+| W-01 Lead pilot | `tests/features/sites-read.test.ts`, `tests/features/assistant-read.test.tsx`, `tests/features/connections-read.test.ts`, `tests/features/leads-read.test.tsx`, `tests/features/leads-detail-read.test.tsx` |
+| W-02 Ads | _none — package deferred; no ads route or test files exist yet_ |
+| W-03 Content/review | `tests/features/content-read.test.ts`, `tests/features/content-decision-panels.test.tsx`, `tests/content-decision.test.ts` |
+| W-04 Releases | `tests/features/release-read.test.ts` |
+| W-05 Locales/cutover | `tests/features/locales-read.test.tsx` |
+| W-06 Performance/ops | `tests/features/measurement-read.test.tsx`, `tests/features/performance-read.test.tsx` |
+| W-07 Social | `tests/features/social-read.test.tsx` |
+| Transport seam (cross-cutting: HTTP engine transport, live document reads, GraphQL contract and read-only posture) | `tests/engine-transport.test.ts`, `tests/engine-live-documents.test.ts`, `tests/gql-contract.test.ts`, `tests/gql-read-only.test.ts` |
 
 No existing reference project, production website, Marketing Engine deployment or external account is modified by this planning setup.
