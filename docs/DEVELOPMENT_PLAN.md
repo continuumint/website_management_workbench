@@ -1,29 +1,35 @@
-# Website Management Workbench — Development Plan
+# Workbench development plan
 
-**Status:** Operators can sign in, select a tenant, administer accounts, read Engine records and record a content decision. The pilot still needs assistant configuration and an authorized Marketing inbox. See the [delivery plan](../../DEVELOPMENT_PLAN.md) and [gateway checklist](GATEWAY_CONFIRMATION_CHECKLIST.md).
+**Status:** sign-in, administration, nine Engine screens and content decisions work locally; not approved for public use · **Version:** 1.2 · **Updated:** 2026-12-25
 
-**Version:** 1.1 · **Date:** December 23, 2026
+This plan defines the operators' console: what each screen shows, who may act and what is still missing. For platform status and shared terms, see the [delivery plan](../../website_management_platform/docs/DEVELOPMENT_PLAN.md).
 
-**Project:** `C:\Users\bibo7\gitrepo\continuumint\website_management_workbench`
+| You want to… | Go to |
+|---|---|
+| Know who may do what | [2. Users and permissions](#2-users-permissions-and-decision-boundaries) |
+| Understand how a request flows | [3. Architecture](#3-stack-layers-and-request-architecture) |
+| Find where a screen's data comes from | [4. Screens](#4-screen-inventory-and-source-of-truth) |
+| See what is done and what is next | [11. Delivery backlog](#11-delivery-backlog) |
+| Find the test for a package | [13. Evidence index](#13-evidence-index) |
 
-## 1. Purpose and references
+### Next for the pilot
 
-Build the authenticated operator console for the website platform. Start with site/assistant setup, connection readiness and a restricted Marketing Engine lead inbox. Add ads through that service, then content governance, releases, performance/GEO insights and human-approved social publishing.
+1. Let a person configure and activate the assistant.
+2. Show contacts from an authorized Marketing inbox.
+3. Add a site picker. The console always uses the tenant's first site.
+4. Fill Overview with health data from the owning services.
 
-Follow the five-layer architecture, server-side session boundary and explicit decision surfaces in the
-[Supplier Rating Workbench development plan](C:/Users/bibo7/gitrepo/abacusipllc/supplier_rating_workbench/docs/DEVELOPMENT_PLAN.md).
-Reuse conventions and patterns after checking current implementation; supplier screens, roles, data and completion claims do not carry over.
+## 1. Purpose
 
-System scope comes from the
-[architecture plan v5](C:/Users/bibo7/gitrepo/project_drafts/multi_tenant_website_management/multi-tenant-website-management-architecture.md).
-Companions are the
-[Engine plan](../../website_management_engine/docs/DEVELOPMENT_PLAN.md) and
-[Agent plan](../../website_management_agent_system/docs/DEVELOPMENT_PLAN.md).
-Use `continuumint` as the project location instead of the architecture document's older proposed location.
+The Workbench is the signed-in console for the website platform. The pilot needs assistant setup, connection readiness and a restricted lead inbox. Content governance, releases, performance and social review build on that. Advertising, if added, goes through Marketing.
+
+[Architecture v5](../../../project_drafts/multi_tenant_website_management/multi-tenant-website-management-architecture.md), kept outside this repository, sets the system scope. Where it names an older project location, use `continuumint`. The layered structure follows the Supplier Rating Workbench, another outside project. Only its patterns were reused, not its screens, roles or data.
+
+Related plans: [Engine](../../website_management_engine/docs/DEVELOPMENT_PLAN.md), [Agent](../../website_management_agent_system/docs/DEVELOPMENT_PLAN.md) and [Identity](../../website_management_identity_engine/docs/DEVELOPMENT_PLAN.md).
 
 ## 2. Users, permissions and decision boundaries
 
-The [Identity service](../../website_management_identity_engine/docs/DEVELOPMENT_PLAN.md) defines only platform admin and tenant admin. The table below describes product capabilities, not additional Identity roles. Each owning service must authorize its own actions; website membership alone grants neither contact access nor ad approval.
+The [Identity service](../../website_management_identity_engine/docs/DEVELOPMENT_PLAN.md) defines only platform admin and tenant admin. **The table below describes kinds of work, not extra roles.** Each owning service must authorize its own actions; website membership alone grants neither contact access nor ad approval.
 
 | User capability | Main work | Server enforcement |
 |---|---|---|
@@ -39,17 +45,19 @@ The signed-in person is the actor. No form accepts `approved_by` or an alternati
 
 ## 3. Stack, layers and request architecture
 
-Use Next.js App Router, React Server Components, strict TypeScript and semantic design tokens, following the supplier workbench. Select supported dependency versions at implementation time and commit a project-specific lockfile; do not copy another project's credentials or `node_modules`.
+The Workbench uses the Next.js App Router, React Server Components, strict TypeScript and shared design tokens. Lint rules enforce the layers below.
 
-| Layer | Planned folders | Import direction |
+| Layer | Folders | May import |
 |---|---|---|
 | L1 Foundation | `src/lib`, `src/types`, `src/gql`, `src/styles` | No higher layers |
 | L2 Infrastructure | `src/server`, `src/clients` | L1 |
-| L3 UI components | `src/components/ui`, `src/components/kit` | L1 |
+| L3 UI components | `src/components/kit` | L1 |
 | L4 Features | `src/features/<area>` | L1–L3 |
 | L5 Routes | `src/app`, middleware | L1–L4 |
 
-Mark infrastructure requiring secrets as server-only and enforce layer import boundaries with lint rules. Generate typed GraphQL documents from validated contracts when available; do not let client components invent privileged request bodies.
+Modules that use secrets are marked server-only. GraphQL documents are typed and checked against the Engine's schema, so client components cannot make up a request.
+
+The diagram shows the target system. The Marketing connection and the A2A relay are not delivered.
 
 ```mermaid
 flowchart LR
@@ -66,40 +74,7 @@ flowchart LR
 
 The workbench has no business database, provider SDK, campaign engine or background publisher. Public visitor chat uses a separate host-bound relay and visitor session, not operator cookies or operator A2A authority.
 
-Planned structure:
-
-```text
-website_management_workbench/
-  docs/DEVELOPMENT_PLAN.md
-  src/
-    app/
-    features/
-      sites/
-      assistant/
-      leads/
-      connections/
-      ads/
-      content/
-      translations/
-      approvals/
-      releases/
-      performance/
-      social/
-      monitoring/
-      agent/
-      schedules/
-    server/
-    clients/
-    components/
-    types/
-    gql/
-    lib/
-    styles/
-  scripts/
-  package.json
-```
-
-This is the intended future structure; only the development plan is created now.
+See [AGENTS.md](../AGENTS.md#layout) for the source layout.
 
 ## 4. Screen inventory and source of truth
 
@@ -119,7 +94,9 @@ This is the intended future structure; only the development plan is created now.
 | Social | LinkedIn/X/Bluesky variants, previews, account-specific approval and results | Website Engine | 8 |
 | Monitoring / Agent / Schedules | Events, owned task streams, paused schedules and gated activation | Website Engine and verified A2A contracts | 7 onward |
 
-Unsupported screens show an honest explanation and missing capability, with no working-looking action controls. Empty is shown only after a successful authorized read. Distinguish not connected, not available, loading, empty, stale, permission denied, failed, blocked and pending reconciliation.
+This table is the target. [Section 11](#11-delivery-backlog) says what exists, and the [checklist](GATEWAY_CONFIRMATION_CHECKLIST.md#what-each-route-shows) says what each route shows today.
+
+A screen without a working source explains what is missing and shows no controls that look usable. "Empty" appears only after a successful, authorized read. The other states are not connected, not available, loading, stale, permission denied, failed, blocked and pending reconciliation.
 
 ## 5. Lead-first operator and visitor experience
 
@@ -202,7 +179,7 @@ The owning service is Website Engine for content/release/social and Marketing En
 
 OpenAI Ads and Google Ads are the initial providers, managed only by Marketing Engine. Show readiness separately for each tenant/account/provider, including auth, isolation, draft approval, spend policy, reporting freshness and certification evidence.
 
-The prior review identified provider-only adapter credential caching (C28), incomplete live OpenAI certification and no Google adapter. Reverify at implementation time; display missing capabilities instead of implying live support. Campaign changes and decisions call the old project's validated APIs under the human identity. Do not invent replacement website campaign APIs.
+An earlier review of Marketing found credentials cached by provider only (C28), incomplete live certification for OpenAI Ads and no Google Ads adapter. Recheck these before building anything, and show missing capabilities honestly. Campaign changes and decisions call Marketing's own APIs as the signed-in person. Do not create campaign APIs in the Website Engine.
 
 Show currency, timezone, budget, action, account, full draft revision and spend implications before approval. Changes invalidate stale review. Activation, budget increase, pause and unknown-write recovery follow Marketing Engine authority.
 
@@ -252,22 +229,63 @@ Display content and human decisions separately from agent suggestions. Keep revi
 
 ## 11. Delivery backlog
 
-Prioritize W-01. An Engine read establishes what was recorded, not whether a provider acted. The [integration log](../../website_management_identity_engine/docs/decisions.tsv) records browser checks; its phase numbers are local to that work.
+W-01 comes first. Reading a record from the Engine shows what was recorded, not what a provider did. The [decision log](../../website_management_identity_engine/docs/decisions.tsv) records the browser checks; its phase numbers belong to that work, not to the column below.
 
-| Package | System phase | Implemented | Remaining acceptance work |
+| Package | System phase | Works today | Still needed |
 |---|---|---|---|
-| W-00 Foundation | 0–1 | Sign-in/MFA, sealed session, tenant choice, administration, scoped reads and availability states | Verify revocation, origin checks and cache isolation on the deployment. `resolveSessionScope` takes the first listed site; require explicit selection for multi-site actions. **Gap-closing test: add `tests/session-revocation.test.ts` (revoked session cannot read or mutate), `tests/origin-rejection.test.ts` (cross-origin mutations rejected), `tests/rsc-cache-isolation.test.tsx` (cross-user lead results never share an RSC cache) and `tests/multi-site-selection.test.tsx` (multi-site actions require explicit selection after `resolveSessionScope` returns the first site).** |
-| W-01 Lead pilot | 1 | Sites/Assistant, Connections and Leads read Engine data. Contact details remain denied. Overview has no health projection. | Add person-bound setup and activation, health, authorized Marketing inbox/detail and notification. Prove receipt visibility and cross-tenant denial with no CRM controls. **Gap-closing test: add `tests/features/setup-activation.test.tsx` (person-bound setup blocks until Marketing Engine certifies the gate), `tests/features/operator-health.test.tsx` (overview health projection sourced from the owning service), `tests/features/lead-receipt-visibility.test.tsx` (received lead visible to the permitted operator, denied to other tenants) and `tests/features/leads-cross-tenant-denial.test.tsx` (no CRM controls exposed).** |
-| W-02 Ads | 2 | Deferred; no Ads route | Use Marketing-owned APIs for account readiness, exact-draft review and reports. Reject changed budgets or accounts. **Gap-closing test: deferred with the package; add `tests/features/ads-read.test.tsx`, `tests/features/ads-decision.test.tsx` and `tests/features/ads-budget-invalidation.test.tsx` only when the Marketing Engine ads surface lands.** |
-| W-03 Content/review | 3 | Content reads and `src/server/content-decision.ts` bind the decision to the signed-in person, request, hash and revision. Ambiguous results trigger readback. | Finish draft editing, import review and version diffs. Retest stale, repeated, lost-response and service-principal cases. **Gap-closing test: add `tests/features/content-edit.test.tsx` (draft editing binds to revision), `tests/features/content-import-review.test.tsx` (import review surfaces provenance), `tests/features/content-version-diff.test.tsx` (source/version diff) and the four retry/conflict tests `tests/content-decision-stale.test.ts`, `tests/content-decision-repeated.test.ts`, `tests/content-decision-lost-response.test.ts`, `tests/content-decision-service-principal.test.ts`.** |
-| W-04 Releases | 4 | Manifest, check and deployment reads | Review the complete authorized target and inputs. Distinguish dispatch from verified deployment and demonstrate rollback. **Gap-closing test: add `tests/features/release-target-review.test.tsx` (complete authorized target and inputs rendered), `tests/features/release-deploy-verified.test.tsx` (dispatch distinct from verified deployment) and `tests/features/release-rollback.test.tsx` (rollback path demonstrated).** |
-| W-05 Locales/cutover | 5–6 | Locale coverage reads | Show missing and stale required translations, review RTL and reconcile migration evidence. **Gap-closing test: add `tests/features/locales-stale-required.test.tsx` (missing/stale required translations block), `tests/features/locales-rtl.test.tsx` (RTL rendering review) and `tests/features/locales-cutover.test.tsx` (migration reconciliation evidence).** |
-| W-06 Performance/ops | 7 | Measurement and performance reads | Show source freshness, proposal provenance, monitoring and paused schedules. Require GW-C6 before operator chat; no chat decisions. **Gap-closing test: add `tests/features/measurement-freshness.test.tsx` (source freshness rendered, no fake zeros), `tests/features/performance-proposal-lineage.test.tsx` (proposal provenance linked to source content versions and metrics), `tests/features/monitoring-read.test.tsx` (monitoring surface), `tests/features/schedules-paused.test.tsx` (paused schedules visible), `tests/features/operator-chat-gate.test.tsx` (GW-C6 enforced before operator chat) and `tests/features/operator-chat-no-decisions.test.tsx` (chat never records a decision).** |
-| W-07 Social | 8 | Social records and previews | Bind human decisions to the exact version and destination. Show partial and unknown outcomes and reconcile before retry. **Gap-closing test: add `tests/features/social-decision-binding.test.tsx` (decision bound to exact version and destination), `tests/features/social-partial-outcome.test.tsx` (partial destination success rendered per destination), `tests/features/social-revoke-credential.test.tsx` (revoked credential path) and `tests/features/social-reconcile.test.ts` (ambiguous outcome reconciles before retry).** |
-| W-08 Capability guards across the operator surface | 2 | Capability guards cover `/admin/*` today (platform admin only); the operator surface (`/overview`, `/sites/*`, `/leads`, `/connections`, `/content`, `/locales`, `/release`, `/measurement`, `/performance`, `/social`) has no per-actor gate beyond sign-in. A tenant admin signed in today sees every screen, regardless of which tenant's data sits behind it. | Each operator screen refuses the signed-in person when the actor's role does not match the data. The sign-in gate stays as today; the per-screen check is additive. **Gap-closing test: add `tests/features/capability-guards.test.tsx` (platform admin sees tenant A's data, tenant admin sees it, an unrelated tenant admin gets permission denied on a foreign tenant).** |
+| W-00 Foundation | 0–1 | Sign-in, one-time codes, sealed session, tenant choice, administration, tenant-scoped reads and availability states | Prove revocation, origin checks and cache isolation on the deployment. Require a site choice before any action that depends on the site. |
+| W-01 Lead pilot | 1 | Sites, Connections and Leads show Engine records. Contact details stay denied. | Assistant setup and activation, health data, a Marketing inbox and notifications. Prove that a receipt is visible to its tenant only. |
+| W-02 Ads | 2 | Nothing; deferred | Marketing's APIs for account readiness, exact-draft review and reports. Refuse a changed budget or account. |
+| W-03 Content and review | 3 | Document list, decision queue, and approve or reject as the signed-in person. An unclear result is read back. | Draft editing, import review and version comparison |
+| W-04 Releases | 4 | Manifests, items and deployment runs, read-only | Review the full target and inputs. Separate "dispatched" from "verified". Show rollback. |
+| W-05 Languages and cutover | 5–6 | Policies and artifacts, read-only | Show missing and stale translations. Review right-to-left layouts and migration evidence. |
+| W-06 Performance and operations | 7 | Measurement and performance records, read-only | Source freshness, proposal history, monitoring and paused schedules. Operator chat needs GW-C6 and never makes decisions. |
+| W-07 Social | 8 | Drafts, versions and results, read-only | Decisions bound to an exact version and destination. Partial and unknown outcomes, reconciled before any retry. |
+| W-08 Capability guards | 2 | Administration screens check the person's role | Role checks on each operator screen |
+
+**About W-08.** Every signed-in person sees every operator screen. Reads are still limited to tenants the person belongs to, because the scope comes from Identity's membership list. What is missing is a check of whether the person's role should see that screen or use its controls. Verify this at both the route and the action before adding roles or wider access.
+
+### Tests still needed
+
+None of these files exists yet. The names are suggestions.
+
+| Package | To prove | Suggested file |
+|---|---|---|
+| W-00 | A revoked session can neither read nor change anything | `tests/session-revocation.test.ts` |
+| W-00 | Changes sent from another origin are refused | `tests/origin-rejection.test.ts` |
+| W-00 | People never share cached lead results | `tests/rsc-cache-isolation.test.tsx` |
+| W-00 | An action on a tenant with several sites needs a site choice | `tests/multi-site-selection.test.tsx` |
+| W-01 | Setup is blocked until Marketing is certified | `tests/features/setup-activation.test.tsx` |
+| W-01 | Overview health comes from the owning service | `tests/features/operator-health.test.tsx` |
+| W-01 | A received lead is visible to its operator and hidden from other tenants | `tests/features/lead-receipt-visibility.test.tsx` |
+| W-01 | Other tenants are denied, and no CRM controls appear | `tests/features/leads-cross-tenant-denial.test.tsx` |
+| W-02 | Ads reads, decisions and budget changes, once the package starts | `tests/features/ads-read.test.tsx`, `ads-decision.test.tsx`, `ads-budget-invalidation.test.tsx` |
+| W-03 | Draft edits are tied to a revision | `tests/features/content-edit.test.tsx` |
+| W-03 | Imports show where content came from | `tests/features/content-import-review.test.tsx` |
+| W-03 | Versions can be compared | `tests/features/content-version-diff.test.tsx` |
+| W-03 | Stale, repeated, lost-response and service-account decisions are handled | `tests/content-decision-stale.test.ts`, `content-decision-repeated.test.ts`, `content-decision-lost-response.test.ts`, `content-decision-service-principal.test.ts` |
+| W-04 | The complete target and inputs are shown | `tests/features/release-target-review.test.tsx` |
+| W-04 | A dispatched deployment is not shown as verified | `tests/features/release-deploy-verified.test.tsx` |
+| W-04 | Rollback works | `tests/features/release-rollback.test.tsx` |
+| W-05 | Missing or stale required translations block | `tests/features/locales-stale-required.test.tsx` |
+| W-05 | Right-to-left layouts render correctly | `tests/features/locales-rtl.test.tsx` |
+| W-05 | Migration evidence is reconciled | `tests/features/locales-cutover.test.tsx` |
+| W-06 | Freshness is shown, and missing data is never zero | `tests/features/measurement-freshness.test.tsx` |
+| W-06 | A proposal links to its source versions and metrics | `tests/features/performance-proposal-lineage.test.tsx` |
+| W-06 | Monitoring and paused schedules are visible | `tests/features/monitoring-read.test.tsx`, `schedules-paused.test.tsx` |
+| W-06 | Chat needs GW-C6 and never records a decision | `tests/features/operator-chat-gate.test.tsx`, `operator-chat-no-decisions.test.tsx` |
+| W-07 | A decision is tied to an exact version and destination | `tests/features/social-decision-binding.test.tsx` |
+| W-07 | Partial results are shown per destination | `tests/features/social-partial-outcome.test.tsx` |
+| W-07 | A revoked credential is handled | `tests/features/social-revoke-credential.test.tsx` |
+| W-07 | An unclear result is reconciled before a retry | `tests/features/social-reconcile.test.ts` |
+| W-08 | An unrelated tenant administrator gets permission denied | `tests/features/capability-guards.test.tsx` |
+
+Some W-03 cases may already be covered in `tests/content-decision.test.ts`. Check it before adding files.
+
+### Historical status
 
 <details>
-<summary>Historical evidence pointers — December 11, 2026, before session integration</summary>
+<summary>Status on December 11, 2026, before sign-in was connected. Superseded by the table above.</summary>
 
 | Package | System phase | Deliverables | Done when | Delivered state (2026-12-11) | Evidence pointer |
 |---|---|---|---|---|---|
@@ -298,22 +316,24 @@ Prioritize W-01. An Engine read establishes what was recorded, not whether a pro
 
 Use component tests for meaningful state and interaction behavior, typed contract checks, browser tests against seeded fictional fixtures, and separately recorded cross-service acceptance. Run typecheck, lint, production build and relevant tests before certifying a UI phase.
 
-Do not equate a working fixture screen with live Marketing, analytics, ads or social certification. Preserve sanitized evidence and state which integration is blocked. Before implementation, assign owners for session design, gateway roles, inbox/PII permission, public-widget hosting, contract generation, visual design and provider readiness.
+Do not equate a working fixture screen with live Marketing, analytics, ads or social certification. Preserve sanitized evidence and state which integration is blocked. Owners are still needed for contact-access permission, public widget hosting and provider readiness.
 
 ## 13. Evidence index
 
-This section maps each delivery package (W-00 through W-08) and the cross-cutting transport seam to the test files that exercise it today. Paths are project-root relative. The lists below only describe what is currently exercised; the gap-closing tests named in §11 are recorded separately and are not yet on disk. Files named in this index were verified to exist as of 2026-12-24.
+These tests exist today. Paths start at the project folder. For the gaps, see [Tests still needed](#tests-still-needed).
 
-| Package | Test files (project-root relative) |
+| Package | Test files |
 |---|---|
-| W-00 Foundation | `tests/admin-actions.test.ts`, `tests/gateway-scope.test.ts`, `tests/gateway-client.test.ts`, `tests/identity-client.test.ts`, `tests/identity-gateway.test.ts`, `tests/availability-mapping.test.ts`, `tests/availability-state.test.tsx` |
-| W-01 Lead pilot | `tests/features/sites-read.test.ts`, `tests/features/assistant-read.test.tsx`, `tests/features/connections-read.test.ts`, `tests/features/leads-read.test.tsx`, `tests/features/leads-detail-read.test.tsx` |
-| W-02 Ads | _none — package deferred; no ads route or test files exist yet_ |
-| W-03 Content/review | `tests/features/content-read.test.ts`, `tests/features/content-decision-panels.test.tsx`, `tests/content-decision.test.ts` |
-| W-04 Releases | `tests/features/release-read.test.ts` |
-| W-05 Locales/cutover | `tests/features/locales-read.test.tsx` |
-| W-06 Performance/ops | `tests/features/measurement-read.test.tsx`, `tests/features/performance-read.test.tsx` |
+| W-00 Foundation | `tests/session.test.ts`, `middleware.test.ts`, `return-to.test.ts`, `identity-client.test.ts`, `identity-gateway.test.ts`, `gateway-client.test.ts`, `gateway-scope.test.ts`, `admin-actions.test.ts`, `availability-mapping.test.ts`, `availability-state.test.tsx`, `kit-shell.test.tsx`, `lint-zones.test.ts` |
+| W-01 Lead pilot | `tests/features/sites-read.test.ts`, `assistant-read.test.tsx`, `connections-read.test.ts`, `leads-read.test.tsx`, `leads-detail-read.test.tsx` |
+| W-02 Ads | None; the package is deferred |
+| W-03 Content and review | `tests/content-decision.test.ts`, `tests/features/content-read.test.ts`, `tests/features/content-decision-panels.test.tsx` |
+| W-04 Releases | `tests/features/release-read.test.tsx` |
+| W-05 Languages and cutover | `tests/features/locales-read.test.tsx` |
+| W-06 Performance and operations | `tests/features/measurement-read.test.tsx`, `tests/features/performance-read.test.tsx` |
 | W-07 Social | `tests/features/social-read.test.tsx` |
-| W-08 Capability guards | `tests/features/capability-guards.test.tsx` || Transport seam (cross-cutting: HTTP engine transport, live document reads, GraphQL contract and read-only posture) | `tests/engine-transport.test.ts`, `tests/engine-live-documents.test.ts`, `tests/gql-contract.test.ts`, `tests/gql-read-only.test.ts` |
+| W-08 Capability guards | **None** |
+| Engine connection and contract | `tests/engine-transport.test.ts`, `engine-live-documents.test.ts`, `gql-contract.test.ts`, `gql-read-only.test.ts` |
+| All operator screens | `tests/operator-pages.test.tsx`, `operator-live-screens.test.tsx`, `seed-demo-rows.test.ts` |
 
-No existing reference project, production website, Marketing Engine deployment or external account is modified by this planning setup.
+`engine-live-documents.test.ts` skips unless the stack and a test account are configured.

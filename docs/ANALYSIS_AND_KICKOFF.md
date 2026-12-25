@@ -1,8 +1,10 @@
-# Website Management Workbench — Analysis and Kickoff (Phases 0–1)
+# Workbench: analysis and kickoff, phases 0 and 1
 
-**Status:** Analysis for kickoff; no code is created by this document.
-**Companion:** [`DEVELOPMENT_PLAN.md`](./DEVELOPMENT_PLAN.md) (W-00/W-01), architecture plan v5, Engine and Agent System plans.
-**Reference read:** `C:\Users\bibo7\gitrepo\abacusipllc\supplier_rating_workbench` (read-only inspection, December 10 2026).
+> **Dated record, December 10, 2026.** This analysis planned the foundation and the first lead screens, before any code existed. Its open questions, proposed file names and package statuses are those of that date. Sign-in, scope, live reads and most of the confirmations in section 4.5 have since been delivered. For current facts, read the [development plan](DEVELOPMENT_PLAN.md) and [gateway checklist](GATEWAY_CONFIRMATION_CHECKLIST.md).
+
+**In short:** the analysis kept tokens on the server, limited the first work to W-00 and W-01, and listed seven questions the gateway had to answer. The checklist tracks those as GW-C1 to GW-C7.
+
+**Based on** the plan of that date, architecture v5 and the Engine and Agent plans. The reference code, `abacusipllc/supplier_rating_workbench`, is outside this repository and was only read.
 
 The workbench is a stateless RSC console. It renders reads and decisions that the Website Engine and Marketing Engine authorize and persist. Everything in this document therefore decomposes into (a) a thin foundation with hard server boundaries, (b) read features against versioned gateway contracts, and (c) an honest status system for what the owning services do or do not yet deliver.
 
