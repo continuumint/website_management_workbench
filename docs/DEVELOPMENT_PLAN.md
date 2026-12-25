@@ -264,6 +264,7 @@ Prioritize W-01. An Engine read establishes what was recorded, not whether a pro
 | W-05 Locales/cutover | 5–6 | Locale coverage reads | Show missing and stale required translations, review RTL and reconcile migration evidence. **Gap-closing test: add `tests/features/locales-stale-required.test.tsx` (missing/stale required translations block), `tests/features/locales-rtl.test.tsx` (RTL rendering review) and `tests/features/locales-cutover.test.tsx` (migration reconciliation evidence).** |
 | W-06 Performance/ops | 7 | Measurement and performance reads | Show source freshness, proposal provenance, monitoring and paused schedules. Require GW-C6 before operator chat; no chat decisions. **Gap-closing test: add `tests/features/measurement-freshness.test.tsx` (source freshness rendered, no fake zeros), `tests/features/performance-proposal-lineage.test.tsx` (proposal provenance linked to source content versions and metrics), `tests/features/monitoring-read.test.tsx` (monitoring surface), `tests/features/schedules-paused.test.tsx` (paused schedules visible), `tests/features/operator-chat-gate.test.tsx` (GW-C6 enforced before operator chat) and `tests/features/operator-chat-no-decisions.test.tsx` (chat never records a decision).** |
 | W-07 Social | 8 | Social records and previews | Bind human decisions to the exact version and destination. Show partial and unknown outcomes and reconcile before retry. **Gap-closing test: add `tests/features/social-decision-binding.test.tsx` (decision bound to exact version and destination), `tests/features/social-partial-outcome.test.tsx` (partial destination success rendered per destination), `tests/features/social-revoke-credential.test.tsx` (revoked credential path) and `tests/features/social-reconcile.test.ts` (ambiguous outcome reconciles before retry).** |
+| W-08 Capability guards across the operator surface | 2 | Capability guards cover `/admin/*` today (platform admin only); the operator surface (`/overview`, `/sites/*`, `/leads`, `/connections`, `/content`, `/locales`, `/release`, `/measurement`, `/performance`, `/social`) has no per-actor gate beyond sign-in. A tenant admin signed in today sees every screen, regardless of which tenant's data sits behind it. | Each operator screen refuses the signed-in person when the actor's role does not match the data. The sign-in gate stays as today; the per-screen check is additive. **Gap-closing test: add `tests/features/capability-guards.test.tsx` (platform admin sees tenant A's data, tenant admin sees it, an unrelated tenant admin gets permission denied on a foreign tenant).** |
 
 <details>
 <summary>Historical evidence pointers — December 11, 2026, before session integration</summary>
@@ -301,7 +302,7 @@ Do not equate a working fixture screen with live Marketing, analytics, ads or so
 
 ## 13. Evidence index
 
-This section maps each delivery package (W-00 through W-07) and the cross-cutting transport seam to the test files that exercise it today. Paths are project-root relative. The lists below only describe what is currently exercised; the gap-closing tests named in §11 are recorded separately and are not yet on disk. Files named in this index were verified to exist as of 2026-12-24.
+This section maps each delivery package (W-00 through W-08) and the cross-cutting transport seam to the test files that exercise it today. Paths are project-root relative. The lists below only describe what is currently exercised; the gap-closing tests named in §11 are recorded separately and are not yet on disk. Files named in this index were verified to exist as of 2026-12-24.
 
 | Package | Test files (project-root relative) |
 |---|---|
@@ -313,6 +314,6 @@ This section maps each delivery package (W-00 through W-07) and the cross-cuttin
 | W-05 Locales/cutover | `tests/features/locales-read.test.tsx` |
 | W-06 Performance/ops | `tests/features/measurement-read.test.tsx`, `tests/features/performance-read.test.tsx` |
 | W-07 Social | `tests/features/social-read.test.tsx` |
-| Transport seam (cross-cutting: HTTP engine transport, live document reads, GraphQL contract and read-only posture) | `tests/engine-transport.test.ts`, `tests/engine-live-documents.test.ts`, `tests/gql-contract.test.ts`, `tests/gql-read-only.test.ts` |
+| W-08 Capability guards | `tests/features/capability-guards.test.tsx` || Transport seam (cross-cutting: HTTP engine transport, live document reads, GraphQL contract and read-only posture) | `tests/engine-transport.test.ts`, `tests/engine-live-documents.test.ts`, `tests/gql-contract.test.ts`, `tests/gql-read-only.test.ts` |
 
 No existing reference project, production website, Marketing Engine deployment or external account is modified by this planning setup.
