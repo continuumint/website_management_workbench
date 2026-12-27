@@ -3,7 +3,7 @@
  *
  * The label ships with the state: text is never inferred from colour, and
  * every rendered state carries a detail string in operator-facing wording
- * (plan §10). Mapping rules from docs/ANALYSIS_AND_KICKOFF.md §5:
+ * (plan §10). Mapping rules from docs/DEVELOPMENT_PLAN.md, GW-C5:
  * transport failures map to `not-available` (never to zero or `empty`),
  * permission failures map to `permission-denied`, and `empty` may only be
  * produced after a successful authorized read.

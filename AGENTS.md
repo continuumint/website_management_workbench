@@ -5,9 +5,8 @@ Rules for people and coding agents changing this project. [CODING_STANDARDS.md](
 | Read | For |
 |---|---|
 | [Development plan](docs/DEVELOPMENT_PLAN.md) | Screens, permissions, status and tests |
-| [Gateway checklist](docs/GATEWAY_CONFIRMATION_CHECKLIST.md) | How the console talks to the services, and what each route shows |
-| [Analysis and kickoff](docs/ANALYSIS_AND_KICKOFF.md) | Why the foundation was designed this way (dated record) |
-| [Platform plan](../website_management_platform/docs/DEVELOPMENT_PLAN.md) | Cross-project status and launch gates |
+| [Gateway confirmations](docs/DEVELOPMENT_PLAN.md#gateway-confirmations) | Service contracts, deployment evidence and route inventory |
+| [Platform plan](https://github.com/continuumint/website_management_platform/blob/main/docs/DEVELOPMENT_PLAN.md) | Cross-project status and launch gates |
 
 ## What this project does
 
@@ -83,6 +82,7 @@ The lint rules enforce these limits. Routes are grouped as `(auth)` for sign-in 
 | `src/server/session.ts` | Seals and refreshes the session |
 | `src/server/identity-gateway.ts` | Reads the signed-in person's roles, tenants and sites |
 | `src/server/gateway-scope.ts` | Decides which tenant and site a request may use |
+| `src/server/capability-guards.ts` | Decides whether the signed-in person may open an operator screen |
 | `src/server/live-engine-transport.ts` | Sends reads to the Engine |
 | `src/server/content-decision.ts` | Records a content decision |
 | `src/app/(operator)/engine-read-screen.tsx` | Combines session, scope and read for each Engine screen |
@@ -103,7 +103,7 @@ The lint rules enforce these limits. Routes are grouped as `(auth)` for sign-in 
 
 ## Known gaps
 
-- Engine screens have no role check of their own beyond sign-in (W-08). Each read is still limited to the person's own tenants.
+- Engine screens check only the platform role or an active membership of the chosen tenant before any read (W-08). They do not tell a viewer from a tenant administrator, so no control is hidden by kind of work.
 - The console always uses a tenant's first site. An operator cannot choose another.
 - Overview shows no health data yet.
 
@@ -114,7 +114,7 @@ The lint rules enforce these limits. Routes are grouped as `(auth)` for sign-in 
 | The Engine's schema changed | Copy its `schema_snapshot.graphql` over `src/gql/engine-schema.graphql`, then run `npm test`. The current copy is v0.8 (`e0736e5`). |
 | A new read | Add the document and its result type, then a feature read that handles every availability state |
 | A new write | Check rights on the server, bind the exact version, and test replay, stale and unclear outcomes |
-| A new screen | Use `engineReadScreen`, and add the route to the [checklist](docs/GATEWAY_CONFIRMATION_CHECKLIST.md#what-each-route-shows) |
-| A gateway confirmation | Update the [checklist](docs/GATEWAY_CONFIRMATION_CHECKLIST.md) and the [platform plan](../website_management_platform/docs/DEVELOPMENT_PLAN.md#gateway-confirmations) |
+| A new operator screen | Check permission before reading, show any denial, use `engineReadScreen` and add the route to the [inventory](docs/DEVELOPMENT_PLAN.md#what-each-route-shows) |
+| A gateway confirmation | Update [gateway confirmations](docs/DEVELOPMENT_PLAN.md#gateway-confirmations) and the [platform plan](https://github.com/continuumint/website_management_platform/blob/main/docs/DEVELOPMENT_PLAN.md#gateway-confirmations) |
 
 Stage files by name; never use `git add -A`.
