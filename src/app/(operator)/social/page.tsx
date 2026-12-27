@@ -1,3 +1,4 @@
+import { AvailabilityNotice } from "@/components/kit/availability-state";
 import { ScreenHeader } from "@/components/kit/screen-header";
 import {
   readSocialView,
@@ -8,6 +9,7 @@ import {
   SocialAccountsPanel,
   SocialPostDraftsPanel,
 } from "@/features/social/panels";
+import { requireScreenKind } from "@/server/capability-guards";
 import { getSession } from "@/server/session";
 
 import { engineReadScreen } from "../engine-read-screen";
@@ -35,6 +37,15 @@ function SocialBody({ view }: { view: SocialView }) {
 
 export default async function SocialPage() {
   const session = await getSession();
+  const screen = await requireScreenKind(session);
+  if (screen.kind === "denied" || screen.kind === "unavailable") {
+    return (
+      <AvailabilityNotice
+        code={screen.kind === "denied" ? "permission-denied" : "not-available"}
+        detail={screen.reason}
+      />
+    );
+  }
   return (
     <>
       <ScreenHeader

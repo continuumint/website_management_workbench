@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 
+import { AvailabilityNotice } from "@/components/kit/availability-state";
 import { Panel } from "@/components/kit/panel";
 import { ScreenHeader } from "@/components/kit/screen-header";
 import {
@@ -16,6 +17,7 @@ import {
   type DecisionResultParams,
   type DecisionResultView,
 } from "@/features/content/panels";
+import { requireScreenKind } from "@/server/capability-guards";
 import { recordContentDecision } from "@/server/content-decision";
 import { getSession } from "@/server/session";
 
@@ -58,6 +60,15 @@ export default async function ContentPage({
   searchParams?: Promise<ContentSearch>;
 }) {
   const session = await getSession();
+  const screen = await requireScreenKind(session);
+  if (screen.kind === "denied" || screen.kind === "unavailable") {
+    return (
+      <AvailabilityNotice
+        code={screen.kind === "denied" ? "permission-denied" : "not-available"}
+        detail={screen.reason}
+      />
+    );
+  }
   const params = (await searchParams) ?? {};
   const outcome = decisionResult(params);
   return (

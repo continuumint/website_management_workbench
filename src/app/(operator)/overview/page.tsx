@@ -1,8 +1,9 @@
 import Link from "next/link";
 
-import { GatewayPendingScreen } from "@/components/kit/availability-state";
+import { AvailabilityNotice, GatewayPendingScreen } from "@/components/kit/availability-state";
 import { ScreenHeader } from "@/components/kit/screen-header";
 
+import { requireScreenKind } from "@/server/capability-guards";
 import { getSession, screenHoldReason } from "@/server/session";
 
 const CHANGE_TENANT_LINK =
@@ -10,6 +11,15 @@ const CHANGE_TENANT_LINK =
 
 export default async function OverviewPage() {
   const session = await getSession();
+  const screen = await requireScreenKind(session);
+  if (screen.kind === "denied" || screen.kind === "unavailable") {
+    return (
+      <AvailabilityNotice
+        code={screen.kind === "denied" ? "permission-denied" : "not-available"}
+        detail={screen.reason}
+      />
+    );
+  }
   return (
     <>
       <ScreenHeader

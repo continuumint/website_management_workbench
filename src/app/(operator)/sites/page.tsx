@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 
+import { AvailabilityNotice } from "@/components/kit/availability-state";
 import { DescriptionList } from "@/components/kit/description-list";
 import { Panel } from "@/components/kit/panel";
 import { ScreenHeader } from "@/components/kit/screen-header";
 
 import { readSitesView, type SitesView } from "@/features/sites/read";
+import { requireScreenKind } from "@/server/capability-guards";
 import { getSession } from "@/server/session";
 
 import { engineReadScreen, SiteReadinessPanel } from "../engine-read-screen";
@@ -56,6 +58,15 @@ function SiteRecord({ view }: { view: SitesView }) {
 
 export default async function SitesPage() {
   const session = await getSession();
+  const screen = await requireScreenKind(session);
+  if (screen.kind === "denied" || screen.kind === "unavailable") {
+    return (
+      <AvailabilityNotice
+        code={screen.kind === "denied" ? "permission-denied" : "not-available"}
+        detail={screen.reason}
+      />
+    );
+  }
   return (
     <>
       <ScreenHeader

@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 
+import { AvailabilityNotice } from "@/components/kit/availability-state";
 import { Panel } from "@/components/kit/panel";
 import { RecordTable, type RecordColumn, type RecordRow } from "@/components/kit/record-table";
 import { ScreenHeader } from "@/components/kit/screen-header";
 
 import { readConnectionsView, type ConnectionRowView } from "@/features/connections/read";
+import { requireScreenKind } from "@/server/capability-guards";
 import { getSession } from "@/server/session";
 
 import { engineReadScreen } from "../engine-read-screen";
@@ -82,6 +84,15 @@ function ConnectionList({ rows }: { rows: ReadonlyArray<ConnectionRowView> }) {
 
 export default async function ConnectionsPage() {
   const session = await getSession();
+  const screen = await requireScreenKind(session);
+  if (screen.kind === "denied" || screen.kind === "unavailable") {
+    return (
+      <AvailabilityNotice
+        code={screen.kind === "denied" ? "permission-denied" : "not-available"}
+        detail={screen.reason}
+      />
+    );
+  }
   return (
     <>
       <ScreenHeader

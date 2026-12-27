@@ -1,9 +1,11 @@
+import { AvailabilityNotice } from "@/components/kit/availability-state";
 import { ScreenHeader } from "@/components/kit/screen-header";
 import { readLocalesView, type LocalesView } from "@/features/locales/read";
 import {
   ArtifactListPanel,
   PolicyPanel,
 } from "@/features/locales/panels";
+import { requireScreenKind } from "@/server/capability-guards";
 import { getSession } from "@/server/session";
 
 import { engineReadScreen } from "../engine-read-screen";
@@ -27,6 +29,15 @@ function LocalesBody({ view }: { view: LocalesView }) {
 
 export default async function LocalesPage() {
   const session = await getSession();
+  const screen = await requireScreenKind(session);
+  if (screen.kind === "denied" || screen.kind === "unavailable") {
+    return (
+      <AvailabilityNotice
+        code={screen.kind === "denied" ? "permission-denied" : "not-available"}
+        detail={screen.reason}
+      />
+    );
+  }
   return (
     <>
       <ScreenHeader

@@ -1,3 +1,4 @@
+import { AvailabilityNotice } from "@/components/kit/availability-state";
 import { ScreenHeader } from "@/components/kit/screen-header";
 import {
   readReleaseView,
@@ -9,6 +10,7 @@ import {
   ReleaseItemListPanel,
   ReleaseManifestListPanel,
 } from "@/features/release/panels";
+import { requireScreenKind } from "@/server/capability-guards";
 import { getSession } from "@/server/session";
 
 import { engineReadScreen } from "../engine-read-screen";
@@ -39,6 +41,15 @@ function ReleaseBody({ view }: { view: ReleaseView }) {
 
 export default async function ReleasePage() {
   const session = await getSession();
+  const screen = await requireScreenKind(session);
+  if (screen.kind === "denied" || screen.kind === "unavailable") {
+    return (
+      <AvailabilityNotice
+        code={screen.kind === "denied" ? "permission-denied" : "not-available"}
+        detail={screen.reason}
+      />
+    );
+  }
   return (
     <>
       <ScreenHeader
