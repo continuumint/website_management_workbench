@@ -27,3 +27,27 @@ controls render distinct rows for platform_admin / tenant_admin /
 operator / editor / approver.
 
 No new code required to meet T1-09 acceptance. PR will document this.
+
+## T1-10: read contacts through Marketing authorization
+
+Acceptance IDs LEAD-06, P1-03.
+
+Existing tests cover the surface:
+
+- Engine side (`website_management_engine`):
+  `tests/test_native_marketing.py::test_contact_access_is_audited_and_revocation_is_enforced`
+  denies foreign site reads; logs record access; revocation enforces.
+  LEAD-06 evidence.
+- Agent side: `tests/phase_1_acceptance.rs::lead_06_e_pii_01_a02_contact_pii_stays_out_of_records_output_and_logs`
+  confirms contact PII never appears in `records` output or logs.
+- Workbench side:
+  `tests/operator-live-screens.test.tsx` shows the leads route with
+  `permission denied` when Marketing PII capability is not granted.
+  P1-03 evidence.
+
+Native contact detail goes through `MarketingLeadType.resolve_confirmed_payload`,
+which calls `protected_contact(...)` and audits the access. The
+notification sender is disabled by default; delivery retries use the
+existing receipt key and never resubmit.
+
+No new code required to meet T1-10 acceptance. PR will document this.
