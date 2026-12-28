@@ -51,3 +51,43 @@ notification sender is disabled by default; delivery retries use the
 existing receipt key and never resubmit.
 
 No new code required to meet T1-10 acceptance. PR will document this.
+
+## T1-12: locale, Arabic RTL, a11y, slow-load, bot, quality
+
+Acceptance IDs LEAD-01 through LEAD-10 and P1-01 through P1-04.
+
+The full matrix is covered by the engine, agent and workbench tests
+across the matrix above (T1-09, T1-10) and the agent's
+`phase_1_acceptance.rs` (T1-06, T1-07, T1-08).
+
+T1-12 specific evidence:
+
+- LEAD-08 Arabic RTL: `tests/phase_1_acceptance.rs::lead_08_a01_non_default_locale_records_the_matching_disclosure_version`
+  opens a session in `ar` locale and asserts the disclosure version is
+  recorded. RTL usability requires a browser run; offline evidence
+  confirms the locale gate and disclosure binding.
+- LEAD-10 a11y: `tests/a11y.test.tsx` covers navigation landmark,
+  current-page `aria-current`, every link exposes a name, table uses
+  semantic caption and `scope=col`, overflow region is focusable and
+  labelled, every tone renders. Full WCAG 2.2 AA validation
+  (axe-core) requires a browser test runner that is not yet
+  installed.
+
+Verification run on 2026-12-28:
+
+- engine offline: 189 passed, 61 skipped (PostgreSQL-only tests).
+- engine `test_native_marketing.py`: 10 passed.
+- engine `test_pilot_operations_t1_03.py` + `test_pilot_operations_t1_04.py`: 5 passed.
+- agent `phase_1_acceptance`: 15 passed.
+- agent `assistant_eval`: 4 passed.
+- workbench vitest across operator / availability / gateway / identity / a11y / scope / live / marketing / lint: 155 passed across the cited files.
+
+Reviewer slot: human sign-off on:
+
+- Full WCAG 2.2 AA scan with axe-core (LEAD-10).
+- Manual Arabic RTL keyboard and screen-reader run (LEAD-08).
+- Live-stack slow-load and bot detection on the deployed stack
+  (LEAD-09, P1-02, P1-04).
+
+The offline matrix is green. The remaining items are browser and
+live-stack runs, gated on the Docker daemon and a browser test runner.
